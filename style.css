@@ -231,7 +231,7 @@ body.in-workout #tabbar{display:none}
 .rest{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 12px;border-radius:20px;background:var(--ink);color:var(--bg);box-shadow:var(--shadow-lg);animation:rise .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 .rest-ring{position:relative;display:grid;place-items:center;width:44px;height:44px;flex:none}
-.rest-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.rest-ring svg:not(.icon){position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .rest-ring circle{fill:none;stroke-width:3.4}
 .rest-ring .track{stroke:currentColor;opacity:.18}
 .rest-ring .bar{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:97.4;transition:stroke-dashoffset 1s linear}
