@@ -1,3 +1,4 @@
+// Notebook model. The stored shape is unchanged so existing Supabase data keeps working.
 const programs=['Dos / Biceps','Pectoraux / Triceps / Épaules','Jambes'];
 const initialExercises=[
  ['Tractions','Dos','pdc'],['Seated row','Dos','machine'],['Curl biceps à la poulie','Biceps','machine'],['Curl marteau à la poulie','Biceps','machine'],['Élévations latérales aux haltères','Épaules','haltère'],
@@ -10,7 +11,29 @@ function localDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,
 function seed(){return {gyms:[],ex:initialExercises.map(([name,muscle,kind],i)=>({id:String(i),name,muscle,kind})),plans:[[0,1,2,3,4],[5,6,7,8,9,4],[10,11,12,13,14]].map(p=>p.map(String)),sessions:[],rest:90}}
 const baseMode=e=>e.kind==='pdc'?'pdc':'charge';
 const emptySet=()=>({kg:'',reps:'',ok:false});
-function valid(r,mode){return Number.isInteger(+r.reps)&&+r.reps>0&&r.reps!==''&&(mode==='pdc'||(String(r.kg).trim()!==''&&Number.isFinite(+r.kg)&&+r.kg>=0))}
-function performances(state,gym,id,mode){return state.sessions.filter(s=>s.done&&s.gym===gym).flatMap(s=>{const rows=s.items.filter(x=>x.ex===id&&x.mode===mode).flatMap(x=>x.sets.filter(r=>r.ok&&valid(r,mode)));return rows.length?[{s,rows}]:[]}).sort((a,b)=>a.s.date.localeCompare(b.s.date)||a.s.created-b.s.created)}
+const modes={charge:'Charge',pdc:'Poids du corps',lest:'Lesté',aide:'Assisté'};
+const kinds={machine:'Machine','haltère':'Haltères',barre:'Barre',pdc:'Poids du corps'};
+function valid(r,mode){return r.reps!==''&&Number.isInteger(+r.reps)&&+r.reps>0&&(mode==='pdc'||(String(r.kg).trim()!==''&&Number.isFinite(+r.kg)&&+r.kg>=0))}
+function performances(state,gym,id,mode){return state.sessions.filter(s=>s.done&&(gym==='all'||s.gym===gym)).flatMap(s=>{const rows=s.items.filter(x=>x.ex===id&&x.mode===mode).flatMap(x=>x.sets.filter(r=>r.ok&&valid(r,mode)));return rows.length?[{s,rows}]:[]}).sort((a,b)=>a.s.date.localeCompare(b.s.date)||a.s.created-b.s.created)}
 function estimate(r){return +r.kg>0&&+r.reps<=10?(+r.reps===1?+r.kg:+r.kg*(1+r.reps/30)):null}
-function best(rows,metric,target,mode){let values=[];for(const r of rows){if(metric==='reps'&&(mode==='pdc'||+r.kg===target))values.push(+r.reps);if(metric==='load'&&+r.reps>=target)values.push(+r.kg);if(metric==='rm'&&mode==='charge'&&estimate(r)!==null)values.push(estimate(r))}return values.length?(metric==='load'&&mode==='aide'?Math.min(...values):Math.max(...values)):null}
+function setText(r,m){return m==='pdc'?r.reps+' rép.':fmt(r.kg)+' kg × '+r.reps}
+function setShort(r,m){return m==='pdc'?String(r.reps):fmt(r.kg)+'×'+r.reps}
+function volumeOf(rows,mode){return mode==='charge'||mode==='lest'?rows.reduce((n,r)=>n+Number(r.kg)*Number(r.reps),0):0}
+function repsOf(rows){return rows.reduce((n,r)=>n+Number(r.reps),0)}
+function doneSessions(gym='all'){return state.sessions.filter(s=>s.done&&(gym==='all'||s.gym===gym)).sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created)}
+function sessionDuration(s){
+ const times=s.items.flatMap(x=>x.sets.map(r=>r.validatedAt||0)).filter(Boolean);
+ if(!times.length||!s.created)return 0;
+ const span=Math.max(...times)-Math.min(s.created,...times);
+ return span>0&&span<6*3600e3?span:0;
+}
+function durationLabel(ms){const m=Math.round(ms/60000);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')}
+// Headline score used to compare two visits of the same exercise.
+function bestSet(rows,mode){
+ return rows.reduce((best,r)=>{
+  if(!best)return r;
+  if(mode==='pdc')return +r.reps>+best.reps?r:best;
+  if(mode==='aide')return +r.kg<+best.kg||(+r.kg===+best.kg&&+r.reps>+best.reps)?r:best;
+  return +r.kg>+best.kg||(+r.kg===+best.kg&&+r.reps>+best.reps)?r:best;
+ },null);
+}

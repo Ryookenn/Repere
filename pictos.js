@@ -17,7 +17,5 @@ const apparatus = [
 ];
 function exerciseArt(id){
  const path=apparatus[id]||'M13 27h7v14h-7z M20 32h24m0-5h7v14h-7z';
- return '<svg class="exercise-art" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+ return '<svg class="exercise-art" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
 }
-const glyphs={home:'M3 10l9-7 9 7v10h-6v-7H9v7H3z',stats:'M3 19h18M4 15l5-5 4 2 7-8',history:'M5 4h12a2 2 0 0 1 2 2v15H6a2 2 0 0 1-2-2V5 M8 4v16M11 9h5M11 13h4',settings:'M4 7h9m4 0h3M4 17h3m4 0h9 M13 4v6M7 14v6'};
-function navGlyph(id){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyphs[id]+'"/></svg>'}

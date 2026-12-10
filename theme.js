@@ -8,7 +8,7 @@ const appearance = (() => {
   function apply() {
     const dark = choice === 'dark' || (choice === 'auto' && system.matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    document.querySelector('meta[name="theme-color"]').content = dark ? '#191918' : '#FCFAF6';
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#0B0B0E' : '#F3F2F7';
   }
   function set(value) {
     if (!Object.hasOwn(choices, value)) return;
