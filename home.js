@@ -6,7 +6,7 @@ function homeView(){
  const planned=(state.agenda||[]).filter(t=>t.date===today());
  const hour=new Date().getHours();
  const hello=hour<5?'Bonsoir':hour<18?'Bonjour':'Bonsoir';
- const head='<header class="page-head"><div><small class="eyebrow">'+longDate(today())+'</small><h1>'+hello+'</h1></div>'+syncBadge()+'</header>';
+ const head='<div class="brand-row"><span class="brand"><span class="brand-mark" aria-hidden="true"></span>One More</span>'+syncBadge()+'</div><header class="page-head"><div><small class="eyebrow">'+longDate(today())+'</small><h1>'+hello+'</h1></div></header>';
  let hero;
  if(!state.gyms.length)hero='<section class="hero card">'+icon('map','xl accent')+'<h2>Bienvenue sur One More</h2><p>Commence par ajouter ta salle : tes performances sont suivies salle par salle.</p>'+btn('addGym',icon('plus')+'Ajouter ma salle',{cls:'primary wide'})+'</section>';
  else if(draft)hero=resumeCard(draft);
@@ -17,7 +17,7 @@ function homeView(){
 function resumeCard(s){
  const total=s.items.length,done=s.items.filter(x=>itemState(x)==='done').length,sets=s.items.reduce((n,x)=>n+x.sets.filter(r=>r.ok).length,0);
  const planned=s.items.reduce((n,x)=>n+Math.max(x.sets.length,1),0),pct=planned?Math.round(100*sets/planned):0;
- return '<section class="hero card live"><div class="hero-top"><span class="badge live-badge"><i></i>En cours</span><small>'+esc(gymName(s.gym))+' · '+relativeDay(s.date)+'</small></div><h2>'+esc(programs[s.plan])+'</h2><div class="meter"><i style="width:'+pct+'%"></i></div><p class="hero-meta">'+done+' / '+total+' exercices · '+plural(sets,'série')+'</p>'+btn('open',icon('play')+'Reprendre la séance',{id:s.id,cls:'primary wide big'})+'</section>';
+ return '<section class="hero card live">'+logoMark(false).replace('logo-mark','logo-mark hero-deco')+'<div class="hero-top"><span class="badge live-badge"><i></i>En cours</span><small>'+esc(gymName(s.gym))+' · '+relativeDay(s.date)+'</small></div><h2>'+esc(programs[s.plan])+'</h2><div class="meter"><i style="width:'+pct+'%"></i></div><p class="hero-meta">'+done+' / '+total+' exercices · '+plural(sets,'série')+'</p>'+btn('open',icon('play')+'Reprendre la séance',{id:s.id,cls:'primary wide big'})+'</section>';
 }
 function startCard(plannedEntry){
  const idx=plannedEntry?plannedEntry.plan:homeProgram??nextPlan();
@@ -25,7 +25,7 @@ function startCard(plannedEntry){
  const list=state.plans[idx]||[];
  const last=doneSessions().filter(s=>s.plan===idx).at(-1);
  const tabs='<div class="prog-tabs" role="tablist">'+programs.map((n,i)=>btn('homeProgram',esc(n),{id:i,cls:'prog-tab p'+i+(i===idx?' on':''),attrs:'role="tab" aria-selected="'+(i===idx)+'"'})).join('')+'</div>';
- return '<section class="hero card p'+idx+'"><div class="hero-top"><span class="badge">'+(plannedEntry?icon('calendar','tiny')+'Prévue aujourd’hui':idx===nextPlan()?icon('bolt','tiny')+'Prochaine séance':'Séance choisie')+'</span>'+btn('gymSheet',icon('map','tiny')+esc(gymName(gym))+icon('down','tiny'),{cls:'gym-chip'})+'</div>'+
+ return '<section class="hero card p'+idx+'">'+logoMark(false).replace('logo-mark','logo-mark hero-deco')+'<div class="hero-top"><span class="badge">'+(plannedEntry?icon('calendar','tiny')+'Prévue aujourd’hui':idx===nextPlan()?icon('bolt','tiny')+'Prochaine séance':'Séance choisie')+'</span>'+btn('gymSheet',icon('map','tiny')+esc(gymName(gym))+icon('down','tiny'),{cls:'gym-chip'})+'</div>'+
   '<h2>'+esc(programs[idx])+'</h2><p class="hero-meta">'+plural(list.length,'exercice')+(last?' · dernière fois '+relativeDay(last.date).toLowerCase():'')+'</p>'+
   btn(plannedEntry?'launchPlan':'start',icon('play')+'Démarrer',{id:plannedEntry?plannedEntry.id:idx,cls:'primary wide big'})+
   '<div class="hero-list">'+list.map(id=>'<span>'+thumb(id,'sm')+esc(exercise(id).name)+'</span>').join('')+'</div></section>'+(plannedEntry?'':tabs);
@@ -44,7 +44,7 @@ function weekCard(){
  const hasWeek=start=>{const end=new Date(start);end.setDate(end.getDate()+7);const a=localDate(start),b=localDate(end);return done.some(s=>s.date>=a&&s.date<b)};
  if(!hasWeek(wk))wk.setDate(wk.getDate()-7);
  while(hasWeek(wk)){streak++;wk.setDate(wk.getDate()-7)}
- return '<section class="card week"><div class="card-head"><h3>Cette semaine</h3>'+(streak>1?'<span class="badge flame">'+icon('flame','tiny')+streak+' semaines d’affilée</span>':'')+'</div><div class="week-row">'+cells+'</div><p class="muted small">'+(count?plural(count,'séance')+' cette semaine':'Aucune séance cette semaine pour l’instant')+'</p></section>';
+ return '<section class="card week"><div class="card-head"><h3>Cette semaine</h3>'+tally(count,{cls:'week-tally'})+(streak>1?'<span class="badge flame">'+icon('flame','tiny')+streak+' semaines d’affilée</span>':'')+'</div><div class="week-row">'+cells+'</div><p class="muted small">'+(count?plural(count,'séance')+' cette semaine':'Aucune séance cette semaine pour l’instant')+'</p></section>';
 }
 function lastCard(){
  const s=doneSessions().at(-1);if(!s)return '';
@@ -58,7 +58,7 @@ function syncBadge(){
  return btn('go','<i class="sync-dot '+st.cls+'"></i>'+st.short,{id:'settings',cls:'sync-badge',aria:st.label});
 }
 function onboardingView(){
- return '<section class="onboard">'+'<span class="brand-mark big" aria-hidden="true"></span><h1>One More</h1><p>Ton carnet de musculation. Note chaque série en un geste et vois tes progrès séance après séance.</p>'+btn('login','Me connecter',{cls:'primary wide big'})+btn('local','Continuer sur cet appareil',{cls:'ghost wide'})+'</section>';
+ return '<section class="onboard">'+logoMark(true)+'<h1>One More</h1><p>Ton carnet de musculation. Note chaque série en un geste et vois tes progrès séance après séance.</p>'+btn('login','Me connecter',{cls:'primary wide big'})+btn('local','Continuer sur cet appareil',{cls:'ghost wide'})+'</section>';
 }
 Object.assign(A,{
  homeProgram(id){homeProgram=+id;render()},

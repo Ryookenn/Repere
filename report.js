@@ -51,7 +51,7 @@ function reportView(s){
  const all=s.items.flatMap(x=>x.sets.filter(r=>r.ok));
  const vol=s.items.reduce((n,x)=>n+volumeOf(x.sets.filter(r=>r.ok),x.mode),0),dur=sessionDuration(s);
  const head='<header class="wk-top plain">'+iconBtn('reportBack','left','Retour',{cls:'ghost'})+'<span></span>'+btn('editReport',icon('edit')+'Modifier',{id:s.id,cls:'pill-btn ghost'})+'</header>';
- const hero='<section class="report-hero'+(celebrate?' celebrate':'')+'">'+(celebrate?confetti():'')+'<div class="medal">'+icon(records?'trophy':'check')+'</div><small class="eyebrow">'+(celebrate?'Séance terminée':longDate(s.date))+'</small><h1>'+esc(programs[s.plan])+'</h1><p class="muted">'+esc(gymName(s.gym))+(celebrate?'':' · '+relativeDay(s.date))+'</p>'+
+ const hero='<section class="report-hero'+(celebrate?' celebrate':'')+'">'+(celebrate?confetti():'')+logoMark(celebrate)+'<small class="eyebrow">'+(celebrate?'Séance terminée':longDate(s.date))+'</small><h1>'+esc(programs[s.plan])+'</h1><p class="muted">'+esc(gymName(s.gym))+(celebrate?'':' · '+relativeDay(s.date))+'</p>'+'<div class="report-tally">'+tally(all.length)+'</div>'+
   '<div class="stat-row big">'+statTile(all.length,'séries')+statTile(repsOf(all),'répétitions')+(vol?statTile(fmt(Math.round(vol)),'kg soulevés'):'')+(dur?statTile(durationLabel(dur),'durée'):'')+'</div>'+
   (records||ups?'<p class="report-line">'+(records?'<b>'+plural(records,'record')+'</b>'+(ups?' · ':''):'')+(ups?plural(ups,'exercice')+' en progrès':'')+'</p>':'')+'</section>';
  return head+hero+'<section class="stack">'+cards.join('')+'</section>'+(celebrate?btn('go',icon('home')+'Retour à l’accueil',{id:'home',cls:'primary wide big'}):'');

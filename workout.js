@@ -2,7 +2,7 @@
 const session=()=>state.sessions.find(s=>s.id===active);
 const exercise=id=>state.ex.find(e=>e.id===id)||{id,name:'Exercice supprimé',muscle:'',kind:'machine'};
 const gymName=id=>state.gyms.find(g=>g.id===id)?.name||'Salle';
-let undoSet=null;
+let undoSet=null,freshSet={key:'',t:0};
 
 function nextPlan(){const last=doneSessions().at(-1);return last?(last.plan+1)%programs.length:0}
 // A bodyweight exercise keeps the variant (assisted, weighted) used the last time.
@@ -93,7 +93,7 @@ function workoutView(s){
   btn('finish',s.done?'Enregistrer':'Terminer',{cls:'pill-btn'})+'</header>';
  const strip='<nav class="ex-strip" aria-label="Exercices de la séance">'+s.items.map((item,k)=>{
   const st=itemState(item),n=item.sets.filter(r=>r.ok).length;
-  return btn('focus','<span class="dot">'+(st==='done'?icon('check'):k+1)+'</span><span>'+esc(exercise(item.ex).name)+'</span>'+(st==='partial'?'<small>'+n+'/'+item.sets.length+'</small>':''),{id:k,cls:'ex-chip '+st+(k===i?' current':''),attrs:k===i?'aria-current="step"':''});
+  return btn('focus','<span class="dot">'+(st==='done'?icon('check'):k+1)+'</span><span>'+esc(exercise(item.ex).name)+'</span>'+(st==='partial'?tally(n,{cls:'chip-tally'}):''),{id:k,cls:'ex-chip '+st+(k===i?' current':''),attrs:k===i?'aria-current="step"':''});
  }).join('')+btn('addItem',icon('plus'),{cls:'ex-chip add',aria:'Ajouter un exercice'})+'</nav>';
  const variant=e.kind==='pdc'?segmented('mode:'+i,[['pdc','Poids du corps'],['lest','Lesté'],['aide','Assisté']],x.mode,'small'):'';
  const hints=[prev?'<span>'+icon('back','tiny')+relativeDay(prev.s.date)+' : <b>'+prev.rows.map(r=>setShort(r,x.mode)).join(' · ')+'</b></span>':'<span>'+icon('target','tiny')+'Première fois ici : tes valeurs deviendront ta référence.</span>',
@@ -102,7 +102,7 @@ function workoutView(s){
  const kgLabel=x.mode==='pdc'?'':x.mode==='aide'?'Aide kg':x.mode==='lest'?'Lest kg':e.kind==='haltère'?'kg / main':'kg';
  const rows=x.sets.map((r,j)=>setRow(s,x,i,j,prev,j===pending)).join('');
  const table='<div class="sets'+(x.mode==='pdc'?' no-kg':'')+'"><div class="sets-head"><span>Série</span><span>Précédent</span>'+(x.mode==='pdc'?'':'<span>'+kgLabel+'</span>')+'<span>Rép.</span><span class="sr">Valider</span></div>'+rows+'</div>';
- const card='<section class="ex-card" id="exPanel"><div class="ex-head">'+thumb(x.ex,'lg')+'<div class="ex-title"><small>'+esc(e.muscle)+(x.mode!==baseMode(e)?' · '+modes[x.mode]:'')+'</small><h1>'+esc(e.name)+'</h1></div>'+iconBtn('exMenu','more','Options de l’exercice',{id:i,cls:'soft'})+'</div>'+variant+'<div class="hints">'+hints+'</div>'+table+btn('addSet',icon('plus')+'Ajouter une série',{id:i,cls:'add-set'})+'</section>';
+ const card='<section class="ex-card" id="exPanel"><div class="ex-head">'+thumb(x.ex,'lg')+'<div class="ex-title"><small>'+esc(e.muscle)+(x.mode!==baseMode(e)?' · '+modes[x.mode]:'')+'</small><h1>'+esc(e.name)+'</h1>'+tally(x.sets.filter(r=>r.ok).length,{cls:'ex-tally',fresh:freshSet.key.startsWith(i+',')&&Date.now()-freshSet.t<800?x.sets.filter(r=>r.ok).length-1:-1})+'</div>'+iconBtn('exMenu','more','Options de l’exercice',{id:i,cls:'soft'})+'</div>'+variant+'<div class="hints">'+hints+'</div>'+table+(pending<0&&x.sets.length&&!s.done?btn('addSet','<span>Une de plus ?</span>'+icon('plus'),{id:i,cls:'add-set one-more'}):btn('addSet',icon('plus')+'Ajouter une série',{id:i,cls:'add-set'}))+'</section>';
  const nextIdx=s.items.findIndex((item,k)=>k>i&&itemState(item)!=='done');
  const anyNext=nextIdx>=0?nextIdx:s.items.findIndex((item,k)=>k!==i&&itemState(item)!=='done');
  const allDone=pending<0&&x.sets.length>0;
@@ -114,7 +114,7 @@ function workoutView(s){
 }
 function setRow(s,x,i,j,prev,current){
  const r=displayedSet(s,x,j),ref=prev?.rows[j];
- const cls='set-row'+(r.ok?' ok':'')+(current?' current':'')+(r.virtual?' virtual':'');
+ const cls='set-row'+(r.ok?' ok':'')+(current?' current':'')+(r.virtual?' virtual':'')+(freshSet.key===i+','+j&&Date.now()-freshSet.t<800?' fresh':'');
  const cell=(key,val)=>'<button type="button" class="cell" data-act="cell" data-id="'+i+','+j+','+key+'" aria-label="'+(key==='kg'?'Charge':'Répétitions')+' série '+(j+1)+'">'+(val===''||val==null?'<span class="empty">–</span>':fmt(val))+'</button>';
  return '<div class="'+cls+'" data-row="'+i+','+j+'"><span class="set-n">'+(j+1)+'</span><span class="set-prev">'+(ref?setShort(ref,x.mode):'—')+'</span>'+(x.mode==='pdc'?'':cell('kg',r.kg))+cell('reps',r.reps)+'<button type="button" class="check" data-act="check" data-id="'+i+','+j+'" aria-pressed="'+!!r.ok+'" aria-label="'+(r.ok?'Annuler la validation de la série ':'Valider la série ')+(j+1)+'">'+icon('check')+'</button></div>';
 }
@@ -158,7 +158,7 @@ Object.assign(A,{
  },
  exMenu(id){
   const s=session(),i=+id,x=s.items[i],e=exercise(x.ex);
-  openSheet(menuSheet(e.name,[
+  openSheet(muscleBoard(x.ex)+menuSheet(e.name,[
    ['chart','chart','Voir ma progression',i],
    ['restEx','timer','Temps de repos · '+(e.rest??state.rest)+' s',i],
    x.mode==='pdc'?null:['stepSize','plus','Pas de charge · '+fmt(loadStep(s,x))+' kg',i],
@@ -236,7 +236,7 @@ function toggleSet(i,j){
  if(!valid(value,x.mode)){openKeypad(i,j,x.mode!=='pdc'&&(String(value.kg).trim()===''||!Number.isFinite(+value.kg))?'kg':'reps');return}
  const before=JSON.stringify(x.sets),priorTimer=localStorage.getItem('repere.timer');
  const hist=performances(state,s.gym,x.ex,x.mode).filter(p=>p.s.id!==s.id).flatMap(p=>p.rows);
- const r=materialize(s,x,j);r.ok=true;r.validatedAt=Date.now();x.started=true;
+ const r=materialize(s,x,j);r.ok=true;r.validatedAt=Date.now();x.started=true;freshSet={key:i+','+j,t:Date.now()};
  haptic(15);
  const seconds=exercise(x.ex).rest??state.rest;
  if(!s.done&&s.date===today()&&seconds){localStorage.setItem('onemore.restStart',Date.now());localStorage.setItem('onemore.timerOwner',s.id);localStorage.setItem('repere.timer',Date.now()+seconds*1000)}
@@ -246,7 +246,10 @@ function toggleSet(i,j){
  if(el&&!reduceMotion())el.animate([{transform:'scale(.98)'},{transform:'scale(1.01)'},{transform:'none'}],{duration:260,easing:'ease-out'});
  const beat=isRecord(r,hist,x.mode);
  const allDone=x.sets.every(t=>t.ok);
- toast(beat?icon('trophy')+' Nouveau record · '+setText(r,x.mode):'Série '+(j+1)+' validée'+(allDone?' · exercice complet':''),{undo:s.done?null:undoValidation,kind:beat?'record':'ok'});
+ // "One more": beating the same set of the last visit, at the same load, by at least one rep.
+ const ref=previous(s,x)?.rows[j],gain=ref&&(x.mode==='pdc'||+ref.kg===+r.kg)?+r.reps-+ref.reps:0;
+ const text=beat?icon('trophy')+' Nouveau record · '+setText(r,x.mode):gain>0?'<b class="plus-one">+'+gain+'</b> One more · '+gain+' rép. de plus que la dernière fois':'Série '+(j+1)+' validée'+(allDone?' · exercice complet':'');
+ toast(text,{undo:s.done?null:undoValidation,kind:beat||gain>0?'record':'ok'});
  if(beat)haptic([15,40,15]);
 }
 function isRecord(r,hist,mode){

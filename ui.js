@@ -112,3 +112,23 @@ function animateIn(sel){
  if(reduceMotion())return;
  document.querySelectorAll(sel).forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:320,delay:i*35,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
 }
+
+// Tally marks, as in the One More logo: four bars, the fifth strikes them through.
+const BAR=x=>'M'+(x+6)+' 4h9l-5 56h-9z';
+function tally(n,{cls='',fresh=-1}={}){
+ if(n<=0)return '';
+ const groups=[];
+ for(let g=0;g*5<n;g++){
+  const k=Math.min(5,n-g*5);
+  let bars='';
+  for(let b=0;b<Math.min(4,k);b++)bars+='<path class="tb'+(g*5+b===fresh?' fresh':'')+'" d="'+BAR(4+b*15)+'"/>';
+  if(k===5)bars+='<path class="ts'+(g*5+4===fresh?' fresh':'')+'" d="M1 44l70-28v9L1 53z"/>';
+  groups.push('<svg class="tally-g" viewBox="0 0 72 64" aria-hidden="true">'+bars+'</svg>');
+ }
+ return '<span class="tally '+cls+'" role="img" aria-label="'+n+'">'+groups.join('')+'</span>';
+}
+// The logo, drawn bar by bar (used when a workout ends).
+function logoMark(animated){
+ const bars=[0,1,2,3].map(i=>'<path class="lb" style="--i:'+i+'" d="M'+(17+19*i)+' 4h12l-6 64H'+(11+19*i)+'z"/>').join('');
+ return '<svg class="logo-mark'+(animated?' play':'')+'" viewBox="0 0 100 72" aria-hidden="true">'+bars+'<path class="ls" d="M1 49l98-37v12L1 61z"/></svg>';
+}

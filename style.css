@@ -1,29 +1,37 @@
-/* One More · design system */
+/* One More · design system. The bar of the logo leans at ~21°: that angle and the tally mark guide the style. */
+@font-face{font-family:"One More Display";font-style:italic;font-weight:600;font-display:swap;src:url(./fonts/barlow-condensed-latin-600-italic.woff2) format("woff2")}
+@font-face{font-family:"One More Display";font-style:italic;font-weight:700;font-display:swap;src:url(./fonts/barlow-condensed-latin-700-italic.woff2) format("woff2")}
+@font-face{font-family:"One More Display";font-style:italic;font-weight:800;font-display:swap;src:url(./fonts/barlow-condensed-latin-800-italic.woff2) format("woff2")}
+@font-face{font-family:"One More Display";font-style:normal;font-weight:700;font-display:swap;src:url(./fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
 :root{
  color-scheme:light;
- --bg:#F3F2F7;--surface:#FFFFFF;--surface-2:#F0EFF4;--surface-3:#E6E5EC;
- --ink:#111114;--muted:#6E6D78;--faint:#A5A4AE;--line:rgba(17,17,20,.08);
- --accent:#FF4D1F;--accent-2:#FF7A3D;--accent-ink:#fff;--accent-soft:rgba(255,77,31,.11);
- --ok:#16A35A;--ok-soft:rgba(22,163,90,.12);--warn:#E5484D;--gold:#E8A317;
- --p0:#FF5A36;--p1:#4F7BFF;--p2:#17B26A;
- --radius:22px;--radius-sm:14px;
- --shadow:0 1px 2px rgba(17,17,20,.04),0 6px 24px rgba(17,17,20,.06);
- --shadow-lg:0 10px 40px rgba(17,17,20,.16);
- --blur:rgba(243,242,247,.78);
+ --bg:#F5F2ED;--surface:#FFFDFA;--surface-2:#EFEBE5;--surface-3:#E3DED6;
+ --ink:#141210;--muted:#6F6A63;--faint:#A8A199;--line:rgba(20,18,16,.09);
+ --accent:#C41E1A;--accent-2:#DE3429;--accent-ink:#fff;--accent-soft:rgba(196,30,26,.09);
+ --ok:#2F8F5B;--ok-soft:rgba(47,143,91,.12);--warn:#C41E1A;--gold:#B7791F;
+ --p0:#C41E1A;--p1:#141210;--p2:#A48A6C;
+ --muscle:#CFC6BA;--muscle-2:#F3DEDA;--body:#E7E0D6;
+ --radius:20px;--radius-sm:12px;
+ --shadow:0 1px 2px rgba(20,18,16,.05),0 6px 22px rgba(20,18,16,.06);
+ --shadow-lg:0 12px 40px rgba(20,18,16,.18);
+ --blur:rgba(245,242,237,.8);
  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,system-ui,sans-serif;
- --num:"SF Pro Rounded",ui-rounded,-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;
+ --display:"One More Display","Barlow Condensed","Arial Narrow",sans-serif;
+ --num:var(--display);
+ --slant:12px;
  --safe-b:env(safe-area-inset-bottom);--safe-t:env(safe-area-inset-top);
 }
 :root[data-theme="dark"]{
  color-scheme:dark;
- --bg:#0B0B0E;--surface:#17171C;--surface-2:#202027;--surface-3:#2A2A33;
- --ink:#F4F4F7;--muted:#9B9AA6;--faint:#62616C;--line:rgba(255,255,255,.07);
- --accent:#FF6233;--accent-2:#FF8A4C;--accent-soft:rgba(255,98,51,.16);
- --ok:#2FD07A;--ok-soft:rgba(47,208,122,.15);--warn:#FF6369;--gold:#FFC53D;
- --p0:#FF6A45;--p1:#6B8FFF;--p2:#2FD07A;
- --shadow:0 0 0 1px rgba(255,255,255,.04);
- --shadow-lg:0 10px 40px rgba(0,0,0,.6);
- --blur:rgba(11,11,14,.78);
+ --bg:#0D0C0B;--surface:#181614;--surface-2:#221F1C;--surface-3:#2E2A26;
+ --ink:#F5F1EA;--muted:#A39C93;--faint:#645E57;--line:rgba(255,248,240,.08);
+ --accent:#E5342A;--accent-2:#F0493C;--accent-soft:rgba(229,52,42,.15);
+ --ok:#4CC383;--ok-soft:rgba(76,195,131,.14);--warn:#F0493C;--gold:#E3A44A;
+ --p0:#E5342A;--p1:#F5F1EA;--p2:#B9A184;
+ --muscle:#4A433C;--muscle-2:#3E2422;--body:#2E2A26;
+ --shadow:0 0 0 1px rgba(255,248,240,.05);
+ --shadow-lg:0 12px 40px rgba(0,0,0,.65);
+ --blur:rgba(13,12,11,.8);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
@@ -400,3 +408,157 @@ input[type="date"]{display:flex;align-items:center}
 .day-card .row{margin-top:12px}
 @media (min-width:700px){main{padding-top:30px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ——— One More art direction ——— */
+h1,h2,.hero h2,.headline b,.stat b,.rec-tile b,.kp-value,.cell,.rest time,.wk-title,.brand,.set-chip,.kp-tab b,.chart-tip b,.mini-rest time,.wd span,.cal-day,.set-n,.set-prev,.hints b,.delta,.ex-chip .dot,.plus-one{font-family:var(--display);font-style:italic}
+h1{font-size:40px;font-weight:800;letter-spacing:-.01em;line-height:.98;text-transform:uppercase}
+h2{font-size:28px;font-weight:800;letter-spacing:0;line-height:1;text-transform:uppercase}
+.hero h2{font-size:36px;line-height:.95}
+.ex-title h1{font-size:28px;line-height:.98;letter-spacing:0}
+.sheet h2{font-size:26px}
+.report-hero h1{font-size:42px}
+.wk-title{font-size:19px;font-weight:800;text-transform:uppercase;letter-spacing:.01em}
+.section-title{font-family:var(--display);font-style:italic;font-weight:700;font-size:15px;letter-spacing:.08em;color:var(--muted)}
+.cell{font-size:27px;font-weight:700;letter-spacing:0}
+.kp-value{font-size:64px;font-weight:800}
+.kp-tab b{font-size:26px;font-weight:700}
+.stat b{font-size:26px;font-weight:800;letter-spacing:0}
+.headline b{font-size:48px;letter-spacing:0}
+.rest time{font-size:32px;font-weight:800;letter-spacing:0}
+.set-prev{font-size:17px;font-weight:600}
+.hints b{font-size:16px;font-weight:700}
+.delta{font-size:17px;font-weight:700}
+.set-chip{font-size:17px;font-weight:700}
+.set-n{font-size:17px;font-weight:800}
+.cal-day,.wd span{font-size:17px;font-weight:700}
+.rec-tile b{font-size:24px;font-weight:800}
+/* Brand */
+.brand-row{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 18px}
+.brand{display:inline-flex;align-items:center;gap:9px;font-weight:800;font-size:24px;text-transform:uppercase;letter-spacing:.02em}
+.brand-mark{width:34px;height:25px}
+.logo-mark{display:block;width:92px;height:auto;margin:0 auto 16px;overflow:visible}
+.logo-mark .lb{fill:var(--ink)}.logo-mark .ls{fill:var(--accent)}
+.logo-mark.play .lb{animation:barIn .42s calc(.1s + var(--i)*.11s) cubic-bezier(.2,1.5,.4,1) both;transform-origin:50% 100%;transform-box:fill-box}
+.logo-mark.play .ls{animation:slashIn .5s .66s cubic-bezier(.7,0,.2,1) both}
+@keyframes barIn{from{transform:translateY(-14px) scaleY(.2);opacity:0}}
+@keyframes slashIn{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.onboard .logo-mark{width:120px;margin-bottom:8px}
+.hero-deco{position:absolute!important;right:-26px;top:-18px;width:210px;margin:0;opacity:.07;pointer-events:none;transform:rotate(-4deg)}
+.hero-deco .lb,.hero-deco .ls{fill:var(--pc,var(--accent))}
+.hero::before{display:none}
+/* The slanted bar: primary actions, meters and active tabs lean like the logo */
+.primary,.danger{border-radius:6px;clip-path:polygon(var(--slant) 0,100% 0,calc(100% - var(--slant)) 100%,0 100%);padding:0 28px;background:var(--accent);box-shadow:none;font-family:var(--display);font-style:italic;font-weight:800;font-size:21px;text-transform:uppercase;letter-spacing:.04em}
+.primary.big{min-height:60px;font-size:24px;--slant:16px}
+.primary.sm{font-size:17px;padding:0 20px;--slant:9px}
+.hero .primary{background:var(--accent);box-shadow:none}
+.pill-btn{border-radius:5px;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);padding:0 18px;font-family:var(--display);font-style:italic;font-weight:800;font-size:18px;text-transform:uppercase;letter-spacing:.04em;background:var(--accent)}
+.pill-btn.ghost{background:var(--surface-2);font-size:16px}
+.next-btn{font-family:var(--font);font-style:normal;text-transform:none;letter-spacing:0;font-size:16px}
+.next-btn.primary{font-family:var(--display);font-style:italic;font-size:20px;text-transform:uppercase}
+.next-btn.primary small{font-size:15px}
+.kp-actions .primary{font-size:22px}
+.meter{border-radius:0;height:10px;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.meter i{border-radius:0;background:var(--accent)}
+.track{border-radius:0;clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%)}.track i{border-radius:0}
+.bars i{border-radius:0;clip-path:polygon(30% 0,100% 0,70% 100%,0 100%);background:var(--accent)}
+#tabbar .on{color:var(--ink)}
+#tabbar button{position:relative}
+#tabbar .on::after{content:"";position:absolute;top:-9px;width:26px;height:4px;background:var(--accent);clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%)}
+#tabbar .on .icon{color:var(--accent)}
+.badge{border-radius:4px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);padding:5px 12px;font-family:var(--display);font-style:italic;font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.05em}
+.hero .badge{background:var(--accent-soft);color:var(--accent)}
+.prog-tab.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.chip.on{background:var(--ink);color:var(--bg)}
+.segmented button[aria-checked="true"]{font-weight:700}
+/* Tally marks */
+.tally{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
+.tally-g{height:16px;width:18px;overflow:visible}
+.tally .tb{fill:var(--ink)}.tally .ts{fill:var(--accent)}
+.tally .fresh{animation:tallyIn .5s cubic-bezier(.2,1.4,.4,1) both;transform-origin:50% 100%;transform-box:fill-box}
+.tally .ts.fresh{animation:slashIn .45s cubic-bezier(.7,0,.2,1) both}
+@keyframes tallyIn{from{transform:scaleY(0);opacity:0}}
+.chip-tally .tally-g{height:13px;width:15px}
+.chip-tally .tb{fill:var(--accent)}
+.ex-chip.current .chip-tally .tb{fill:var(--bg)}
+.ex-tally{display:flex;margin-top:8px}.ex-tally .tally-g{height:20px;width:22px}.ex-tally .tb{fill:var(--accent)}.ex-tally .ts{fill:var(--ink)}
+.week-tally .tally-g{height:18px;width:20px}
+.report-tally{display:flex;justify-content:center;margin:14px 0 2px}.report-tally .tally{gap:10px;flex-wrap:wrap;justify-content:center;max-width:300px}.report-tally .tally-g{height:30px;width:34px}
+.report-hero.celebrate .report-tally .tally-g{animation:tallyIn .4s both}
+.report-hero.celebrate .report-tally .tally-g:nth-child(2){animation-delay:.12s}.report-hero.celebrate .report-tally .tally-g:nth-child(3){animation-delay:.24s}.report-hero.celebrate .report-tally .tally-g:nth-child(4){animation-delay:.36s}
+/* Sets */
+.set-row{border-radius:10px}
+.set-n{border-radius:4px;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);width:32px}
+.cell{border-radius:8px}
+.check{border-radius:8px}
+.set-row.current{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--accent)}
+:root[data-theme="dark"] .set-row.current{background:var(--surface-3)}
+.set-row.current .set-n{background:var(--ink);color:var(--bg)}
+.set-row.current .cell{background:var(--surface)}
+.set-row.current .check{background:var(--surface);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.set-row.ok{background:var(--accent-soft)}
+.set-row.ok .set-n{background:var(--accent);color:#fff}
+.set-row.ok .check{background:var(--accent);color:#fff}
+.set-row.fresh .check .icon path{stroke-dasharray:24;animation:draw .38s ease-out both}
+@keyframes draw{from{stroke-dashoffset:24}}
+.set-row.fresh{animation:flash .6s ease-out}
+@keyframes flash{0%{background:color-mix(in srgb,var(--accent) 30%,transparent)}}
+.add-set{border-radius:8px}
+.add-set.one-more{border:0;background:var(--ink);color:var(--bg);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);border-radius:0;font-family:var(--display);font-style:italic;font-weight:800;font-size:21px;text-transform:uppercase;letter-spacing:.04em;min-height:52px}
+.add-set.one-more .icon{color:var(--accent)}
+.ex-card{border-radius:22px}
+.ex-chip{border-radius:8px;clip-path:none}
+.ex-chip .dot{border-radius:5px;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);width:30px}
+.ex-chip.done .dot{background:var(--accent)}
+.ex-chip.partial .dot{background:var(--accent-soft);color:var(--accent)}
+.ok-badge{background:var(--accent);border-radius:5px}
+.wd.hit span{background:var(--accent)}
+.wd span{border-radius:6px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);width:40px}
+.wd.today span{box-shadow:none;background:var(--ink);color:var(--bg)}
+.wd.today.hit span{background:var(--accent);color:#fff}
+.cal-day>span{border-radius:6px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);width:38px}
+.cal-day.today>span{box-shadow:none;background:var(--ink);color:var(--bg)}
+.cal-day.hit>span{color:var(--bg)}
+.cal-day.hit.p1>span{color:var(--bg)}
+.cal-day.hit.today>span{box-shadow:none;outline:2px solid var(--accent);outline-offset:1px}
+.cal-day.sel{background:var(--surface-2);border-radius:8px}
+.day-card{border-left:0;box-shadow:var(--shadow),inset 4px 0 0 var(--pc)}
+/* Rest timer */
+.rest{border-radius:14px}
+.rest-btn{border-radius:6px;font-family:var(--display);font-style:italic;font-weight:800;font-size:19px}
+.rest-ring .bar{stroke-linecap:butt}
+.mini-rest{border-radius:8px}
+/* Toast */
+.toast{border-radius:10px}
+.toast.record{background:var(--accent);color:#fff}
+.plus-one{display:inline-grid;place-items:center;min-width:34px;height:28px;padding:0 6px;background:#fff;color:var(--accent);font-size:22px;font-weight:800;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.toast-action{border-radius:6px}
+/* Report */
+.report-hero .logo-mark{width:104px;margin-top:6px}
+.confetti i{border-radius:0;width:5px;height:16px}
+.record{border-radius:6px;background:var(--accent-soft);color:var(--accent)}
+.report-line b{color:var(--accent)}
+.set-chip.up{background:var(--ok-soft);color:var(--ok)}
+/* Exercise thumbnails: anatomical maps */
+.thumb{background:var(--surface-2);padding:3px;border-radius:12px;overflow:hidden}
+.thumb.lg{background:var(--surface-2);padding:4px;border-radius:16px}
+.thumb.sm{padding:1px;border-radius:7px}
+.hero-list .thumb{background:var(--surface);border-radius:50%;padding:1px}
+.body-map{display:block;width:100%;height:100%}
+.body-map .mu-base{fill:var(--body)}
+.body-map .mu{stroke:var(--surface-2);stroke-width:.6;stroke-linejoin:round}
+.thumb-map .mu{stroke-width:.9}
+.muscle-board{display:flex;gap:14px;align-items:center;margin:4px 0 16px;padding:14px;background:var(--surface);border-radius:20px;box-shadow:var(--shadow)}
+.sheet .muscle-board{box-shadow:none;background:var(--surface);border:1px solid var(--line);margin:0 0 14px}
+.muscle-board .maps{display:flex;gap:2px;flex:none}
+.muscle-board .body-map{width:74px;height:158px}
+.muscle-board .body-map .mu{stroke:var(--surface)}
+.muscle-legend{display:flex;flex-direction:column;gap:12px;font-size:14px;font-weight:550}
+.muscle-legend p{display:flex;gap:10px;align-items:flex-start}
+.muscle-legend small{display:block;font-family:var(--display);font-style:italic;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:1px}
+.sw{flex:none;width:16px;height:16px;margin-top:3px;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.sw.p{background:var(--accent)}
+.sw.s{background:repeating-linear-gradient(-69deg,var(--accent) 0 1.6px,var(--muscle-2) 1.6px 4px)}
+.headline .delta.up,.delta.up{color:var(--ok)}
+.spark polyline{stroke:var(--accent)}
+@media (prefers-reduced-motion:reduce){.logo-mark .lb,.logo-mark .ls,.tally .fresh{animation:none!important}}
+.report-hero .eyebrow{justify-content:center}

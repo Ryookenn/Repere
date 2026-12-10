@@ -66,7 +66,7 @@ function detailView(){
  const points=windowed.map(p=>({s:p.s,rows:p.rows,v:metricValue(p.rows,metric,mode,needsLoad?loadFilter:null)})).filter(p=>p.v!==null);
  const pinned=(state.pins||[]).some(p=>p.ex===ex&&p.mode===mode&&p.gym===gym);
  const back=returnTo?btn('backToWorkout',icon('left')+(returnTo.report?'Bilan':'Séance'),{cls:'back-link'}):btn('closeDetail',icon('left')+'Progrès',{cls:'back-link'});
- const head='<header class="wk-top plain">'+back+'<span></span>'+iconBtn('pin','pin',pinned?'Désépingler':'Épingler',{cls:pinned?'soft on':'soft'})+'</header><div class="ex-head detail">'+thumb(ex,'lg')+'<div class="ex-title"><small>'+esc(e.muscle)+' · '+esc(gymName(gym))+'</small><h1>'+esc(e.name)+'</h1></div></div>';
+ const head='<header class="wk-top plain">'+back+'<span></span>'+iconBtn('pin','pin',pinned?'Désépingler':'Épingler',{cls:pinned?'soft on':'soft'})+'</header><div class="ex-head detail">'+thumb(ex,'lg')+'<div class="ex-title"><small>'+esc(e.muscle)+' · '+esc(gymName(gym))+'</small><h1>'+esc(e.name)+'</h1></div></div>'+muscleBoard(ex);
  const variant=e.kind==='pdc'?segmented('detailMode',[['pdc','Poids du corps'],['lest','Lesté'],['aide','Assisté']],mode,'small'):'';
  const unit=metricUnit(metric);
  let headline='';
