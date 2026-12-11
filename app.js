@@ -18,7 +18,7 @@ function render(){
  const view=page==='session'?workoutView(session()):page==='report'?reportView(session()):page==='stats'?statsView():page==='history'?journalView():page==='settings'?settingsView():homeView();
  $('#app').innerHTML=view;
  statusText();updateRest();syncWakeLock();
- const key=page+(detail?'d':'')+(editPlan!==null?'p':'');
+ const key=page+(detail?'d':'')+(editPlan!==null?'p':'')+(importer?'i'+importer.step:'');
  if(key!==shownPage){shownPage=key;animateIn('#app > section, #app > .card, #app .hero, #app .r-card, #app .stat')}
  if(page==='session')document.querySelector('.ex-chip.current')?.scrollIntoView({inline:'center',block:'nearest'});
  finishNotice='';
@@ -28,11 +28,12 @@ document.addEventListener('click',e=>{
  const d=$('#sheet');
  if(e.target===d){closeSheet();return}
  const el=e.target.closest('[data-act]');if(!el)return;
+ if(Date.now()-swipeGuard.t<450&&el.closest('.set-row')?.dataset.row===swipeGuard.row)return;
  const act=el.dataset.act,id=el.dataset.id||'';
  if(act==='seg'){const key=el.dataset.key;(K[key]||K[key.split(':')[0]])?.(id,key);return}
  if(act==='closeSheet'){closeSheet();return}
  if(act==='toastUndo'){const fn=toast.undo;$('#toast').className='toast';toast.undo=null;fn?.();return}
- if(act==='go'){if(id==='stats'&&page==='stats'&&detail){detail=null;returnTo=null}if(id!=='settings')editPlan=null;if(id==='stats')returnTo=null;go(id);return}
+ if(act==='go'){if(id==='stats'&&page==='stats'&&detail){detail=null;returnTo=null}if(id!=='settings'){editPlan=null;importer=null}if(id==='stats')returnTo=null;go(id);return}
  if(act==='miniRest'){const s=state.sessions.find(t=>t.id===localStorage.getItem('onemore.timerOwner'));if(s){active=s.id;focusItem(s,position(s))}return}
  const fn=A[act];
  if(fn){
@@ -59,7 +60,6 @@ $('#sheet').addEventListener('close',()=>{if($('#sheet').open)return;const fn=sh
 
 let lastRestEnd=0;
 function tick(){
- syncRestAlert();
  const end=Number(localStorage.getItem('repere.timer'))||0;
  if(end&&end<=Date.now()&&lastRestEnd!==end){
   lastRestEnd=end;
@@ -71,6 +71,13 @@ function tick(){
  if(el&&s)el.textContent=elapsedLabel(s);
 }
 setInterval(tick,1000);
+// Reopening the app during a workout goes straight back to it.
+for(const k of Object.keys(localStorage))if(k.startsWith('onemore.restAlert.'))localStorage.removeItem(k);
+{
+ const live=state.sessions.filter(s=>!s.done&&s.date===today()).sort((a,b)=>b.created-a.created)[0];
+ const last=live?Math.max(live.created||0,...live.items.flatMap(x=>x.sets.map(r=>r.validatedAt||0))):0;
+ if(live&&Date.now()-last<3*3600e3){active=live.id;gym=live.gym;page='session'}
+}
 render();tick();sync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();sync()}syncWakeLock()});
 if('serviceWorker' in navigator){

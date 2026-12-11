@@ -127,6 +127,7 @@ function tally(n,{cls='',fresh=-1}={}){
  }
  return '<span class="tally '+cls+'" role="img" aria-label="'+n+'">'+groups.join('')+'</span>';
 }
+const tallyMini=()=>logoMark(false).replace('class="logo-mark','class="logo-mark mini');
 // The logo, drawn bar by bar (used when a workout ends).
 function logoMark(animated){
  const bars=[0,1,2,3].map(i=>'<path class="lb" style="--i:'+i+'" d="M'+(17+19*i)+' 4h12l-6 64H'+(11+19*i)+'z"/>').join('');

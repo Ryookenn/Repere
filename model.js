@@ -5,6 +5,9 @@ const initialExercises=[
  ['Pec fly','Pectoraux','machine'],['Extension triceps vers le bas','Triceps','machine'],['Extension triceps au-dessus de la tête','Triceps','machine'],['Shoulder press','Épaules','machine'],['Rear delt','Épaules','machine'],
  ['Squats assistés','Quadriceps','machine'],['Fentes bulgares aux haltères','Quadriceps','haltère'],['Hip thrusts','Fessiers','barre'],['Kick-back à la poulie','Fessiers','machine'],['Back extension','Chaîne postérieure','pdc']
 ];
+// Program names can be renamed; -1 is a free session built on the fly.
+const planName=p=>p<0||p==null?'Séance libre':state.names?.[p]||programs[p]||'Séance libre';
+const planNames=()=>programs.map((_,i)=>planName(i));
 const uid=()=>crypto.randomUUID();
 const today=()=>localDate(new Date());
 function localDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
@@ -20,7 +23,7 @@ function setText(r,m){return m==='pdc'?r.reps+' rép.':fmt(r.kg)+' kg × '+r.rep
 function setShort(r,m){return m==='pdc'?String(r.reps):fmt(r.kg)+'×'+r.reps}
 function volumeOf(rows,mode){return mode==='charge'||mode==='lest'?rows.reduce((n,r)=>n+Number(r.kg)*Number(r.reps),0):0}
 function repsOf(rows){return rows.reduce((n,r)=>n+Number(r.reps),0)}
-function doneSessions(gym='all'){return state.sessions.filter(s=>s.done&&(gym==='all'||s.gym===gym)).sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created)}
+function doneSessions(gym='all',real=false){return state.sessions.filter(s=>s.done&&(!real||!s.imported)&&(gym==='all'||s.gym===gym)).sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created)}
 function sessionDuration(s){
  const times=s.items.flatMap(x=>x.sets.map(r=>r.validatedAt||0)).filter(Boolean);
  if(!times.length||!s.created)return 0;

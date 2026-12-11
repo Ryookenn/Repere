@@ -16,6 +16,7 @@ function statusText(){
 function lastSyncLabel(){return box.lastSync?new Date(box.lastSync).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'jamais'}
 let editPlan=null;
 function settingsView(){
+ if(importer)return importView();
  if(editPlan!==null)return planEditor(editPlan);
  const row=(act,ic,label,value='',id='',cls='')=>btn(act,'<span class="set-ic">'+icon(ic)+'</span><span class="li-copy"><b>'+label+'</b>'+(value?'<small>'+value+'</small>':'')+'</span>'+icon('right','muted'),{id,cls:'list-row '+cls});
  const st=syncState();
@@ -27,15 +28,15 @@ function settingsView(){
   (conflict?'<div class="pad"><p>Une autre version du carnet existe en ligne. Exporte ta copie locale avant de charger la version en ligne.</p><div class="row">'+btn('export','Exporter ma copie',{cls:'secondary grow'})+btn('resolve','Charger la version en ligne',{cls:'primary grow'})+'</div></div>':'')+'</div></section>';
  const look='<section><h3 class="section-title">Apparence</h3><div class="card pad">'+segmented('appearance',Object.entries(appearance.choices),appearance.value)+'</div></section>';
  const gyms='<section><h3 class="section-title">Mes salles</h3><div class="card list-card">'+state.gyms.map(g=>row('editGym','map',esc(g.name),plural(doneSessions(g.id).length,'séance')+(g.id===gym?' · salle active':''),g.id)).join('')+btn('addGym','<span class="set-ic accent">'+icon('plus')+'</span><span class="li-copy"><b>Ajouter une salle</b></span>',{cls:'list-row'})+'</div></section>';
- const plans='<section><h3 class="section-title">Programmes</h3><div class="card list-card">'+programs.map((n,i)=>row('editPlan','list','<i class="pdot p'+i+'"></i>'+esc(n),plural(state.plans[i].length,'exercice'),i)).join('')+'</div></section>';
+ const plans='<section><h3 class="section-title">Programmes</h3><div class="card list-card">'+planNames().map((n,i)=>row('editPlan','list','<i class="pdot p'+i+'"></i>'+esc(n),plural(state.plans[i].length,'exercice'),i)).join('')+'</div></section>';
  const ex='<section><h3 class="section-title">Exercices</h3><div class="card list-card">'+row('newExercise','dumbbell','Créer un exercice',plural(state.ex.length,'exercice')+' dans ta bibliothèque')+'</div></section>';
  const rest='<section><h3 class="section-title">Séance</h3><div class="card list-card">'+row('restDefault','timer','Repos par défaut',state.rest?state.rest+' s entre deux séries':'Désactivé')+'</div></section>';
- const data='<section><h3 class="section-title">Données</h3><div class="card list-card">'+row('export','export','Exporter mon carnet','Fichier JSON de sauvegarde')+'</div></section>';
+ const data='<section><h3 class="section-title">Données</h3><div class="card list-card">'+row('openImport','list','Importer mes notes','Retrouve l’historique noté sur ton téléphone')+row('export','export','Exporter mon carnet','Fichier JSON de sauvegarde')+(state.sessions.some(s=>s.imported)?row('removeImports','trash','Retirer les séances importées',plural(state.sessions.filter(s=>s.imported).length,'séance')+' à date estimée','','danger-text'):'')+'</div></section>';
  return '<header class="page-head"><h1>Réglages</h1></header>'+account+look+gyms+plans+ex+rest+data+'<p class="muted center small">One More · carnet de musculation</p>';
 }
 function planEditor(i){
  const list=state.plans[i];
- return '<header class="wk-top plain">'+btn('closePlan',icon('left')+'Réglages',{cls:'back-link'})+'<span></span><span></span></header><header class="page-head"><div><small class="eyebrow"><i class="pdot p'+i+'"></i>Programme</small><h1>'+esc(programs[i])+'</h1></div></header>'+
+ return '<header class="wk-top plain">'+btn('closePlan',icon('left')+'Réglages',{cls:'back-link'})+'<span></span><span></span></header><header class="page-head"><div><small class="eyebrow"><i class="pdot p'+i+'"></i>Programme</small><h1>'+esc(planName(i))+'</h1></div>'+iconBtn('renamePlan','edit','Renommer le programme',{id:i,cls:'soft'})+'</header>'+
  '<div class="card list-card">'+list.map((id,k)=>'<div class="list-row static">'+thumb(id)+'<span class="li-copy"><b>'+esc(exercise(id).name)+'</b><small>'+esc(exercise(id).muscle)+'</small></span><span class="row tight">'+iconBtn('planUp','up','Monter',{id:k,cls:'soft sm'})+iconBtn('planDown','down','Descendre',{id:k,cls:'soft sm'})+iconBtn('planRemove','x','Retirer',{id:k,cls:'soft sm'})+'</span></div>').join('')+'</div>'+
  btn('planAdd',icon('plus')+'Ajouter un exercice',{cls:'secondary wide'});
 }
@@ -49,6 +50,7 @@ Object.assign(A,{
   openSheet(sheetForm('Renommer la salle',formField('Nom',textInput('name',g.name))),{submit:v=>{const name=v.name.trim();if(name){g.name=name;changed();render()}}});
  },
  editPlan(id){editPlan=+id;render();scrollTo(0,0)},
+ renamePlan(id){const i=+id;openSheet(sheetForm('Renommer le programme',formField('Nom',textInput('name',planName(i)))),{submit:v=>{const n=v.name.trim();if(!n)return;state.names??=[];state.names[i]=n;changed();render()}})},
  closePlan(){editPlan=null;render()},
  planUp(id){const l=state.plans[editPlan],i=+id;if(i>0){[l[i-1],l[i]]=[l[i],l[i-1]];changed();render()}},
  planDown(id){const l=state.plans[editPlan],i=+id;if(i<l.length-1){[l[i+1],l[i]]=[l[i],l[i+1]];changed();render()}},

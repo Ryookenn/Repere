@@ -37,7 +37,7 @@ function exerciseList(){
  if(!keys.size)return '<div class="empty-state">'+icon('chart','xl')+'<h2>Pas encore de données</h2><p>Termine une séance dans cette salle pour voir tes progrès ici.</p></div>';
  const entries=[...keys.values()];
  const pinned=entries.filter(k=>pins.some(p=>p.ex===k.ex&&p.mode===k.mode&&p.gym===gym));
- const byPlan=programs.map((n,i)=>({n,i,list:entries.filter(k=>!pinned.includes(k)&&state.plans[i].includes(k.ex))}));
+ const byPlan=planNames().map((n,i)=>({n,i,list:entries.filter(k=>!pinned.includes(k)&&state.plans[i].includes(k.ex))}));
  const rest=entries.filter(k=>!pinned.includes(k)&&!state.plans.some(p=>p.includes(k.ex)));
  const block=(title,list,cls='')=>list.length?'<section><h3 class="section-title '+cls+'">'+title+'</h3><div class="card list-card">'+list.map(exRow).join('')+'</div></section>':'';
  return block(icon('pin','tiny')+'Épinglés',pinned)+byPlan.map(g=>block('<i class="pdot p'+g.i+'"></i>'+esc(g.n),g.list)).join('')+block('Autres exercices',rest);
@@ -128,7 +128,7 @@ document.addEventListener('pointerdown',ev=>{
 });
 
 function regularityView(){
- const sessions=doneSessions(regGym).filter(s=>inPeriod(s.date));
+ const sessions=doneSessions(regGym,true).filter(s=>inPeriod(s.date));
  const gymChips=state.gyms.length>1?chipRow('regGym',[['all','Toutes les salles'],...state.gyms.map(g=>[g.id,esc(g.name)])],regGym):'';
  const startDay=atNoon(period==='all'?(sessions[0]?.date||today()):monthShift(today(),-Number(period)));
  startDay.setDate(startDay.getDate()-(startDay.getDay()+6)%7);
@@ -144,7 +144,7 @@ function regularityView(){
  return gymChips+segmented('period',[['1','1 mois'],['3','3 mois'],['6','6 mois'],['all','Tout']],period,'small')+
   '<div class="stat-row cards">'+statTile(sessions.length,'séances')+statTile(fmt(Math.round(avg*10)/10),'par semaine')+statTile(vol>=1000?fmt(Math.round(vol/100)/10)+' t':fmt(Math.round(vol))+' kg','soulevés')+'</div>'+
   '<section class="card"><div class="card-head"><h3>Séances par semaine</h3></div>'+bars+'</section>'+
-  '<section class="card"><div class="card-head"><h3>Ton cycle</h3></div>'+programs.map((n,i)=>'<div class="hbar"><span><i class="pdot p'+i+'"></i>'+esc(n)+'</span><b>'+counts[i]+'</b><div class="track p'+i+'"><i style="width:'+100*counts[i]/Math.max(1,...counts)+'%"></i></div></div>').join('')+'</section>'+
+  '<section class="card"><div class="card-head"><h3>Ton cycle</h3></div>'+planNames().map((n,i)=>'<div class="hbar"><span><i class="pdot p'+i+'"></i>'+esc(n)+'</span><b>'+counts[i]+'</b><div class="track p'+i+'"><i style="width:'+100*counts[i]/Math.max(1,...counts)+'%"></i></div></div>').join('')+'</section>'+
   '<section class="card"><div class="card-head"><h3>Séries par muscle</h3></div>'+(Object.keys(muscles).length?Object.entries(muscles).sort((a,b)=>b[1]-a[1]).map(([m,v])=>'<div class="hbar"><span>'+esc(m)+'</span><b>'+v+'</b><div class="track"><i style="width:'+100*v/maxM+'%"></i></div></div>').join(''):'<p class="muted">Aucune séance sur la période.</p>')+'</section>';
 }
 Object.assign(A,{

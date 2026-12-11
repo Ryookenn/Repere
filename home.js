@@ -12,23 +12,23 @@ function homeView(){
  else if(draft)hero=resumeCard(draft);
  else hero=startCard(planned[0]);
  const others=state.sessions.filter(s=>!s.done&&s.id!==draft?.id);
- return head+hero+(others.length?'<section><h3 class="section-title">Autres séances en cours</h3>'+others.map(s=>btn('open','<span class="li-copy"><b>'+esc(programs[s.plan])+'</b><small>'+esc(gymName(s.gym))+' · '+relativeDay(s.date)+'</small></span>'+icon('right','muted'),{id:s.id,cls:'list-row card'})).join('')+'</section>':'')+weekCard()+lastCard();
+ return head+installCard()+hero+(others.length?'<section><h3 class="section-title">Autres séances en cours</h3>'+others.map(s=>btn('open','<span class="li-copy"><b>'+esc(planName(s.plan))+'</b><small>'+esc(gymName(s.gym))+' · '+relativeDay(s.date)+'</small></span>'+icon('right','muted'),{id:s.id,cls:'list-row card'})).join('')+'</section>':'')+weekCard()+lastCard();
 }
 function resumeCard(s){
  const total=s.items.length,done=s.items.filter(x=>itemState(x)==='done').length,sets=s.items.reduce((n,x)=>n+x.sets.filter(r=>r.ok).length,0);
  const planned=s.items.reduce((n,x)=>n+Math.max(x.sets.length,1),0),pct=planned?Math.round(100*sets/planned):0;
- return '<section class="hero card live">'+logoMark(false).replace('logo-mark','logo-mark hero-deco')+'<div class="hero-top"><span class="badge live-badge"><i></i>En cours</span><small>'+esc(gymName(s.gym))+' · '+relativeDay(s.date)+'</small></div><h2>'+esc(programs[s.plan])+'</h2><div class="meter"><i style="width:'+pct+'%"></i></div><p class="hero-meta">'+done+' / '+total+' exercices · '+plural(sets,'série')+'</p>'+btn('open',icon('play')+'Reprendre la séance',{id:s.id,cls:'primary wide big'})+'</section>';
+ return '<section class="hero card live">'+logoMark(false).replace('logo-mark','logo-mark hero-deco')+'<div class="hero-top"><span class="badge live-badge"><i></i>En cours</span><small>'+esc(gymName(s.gym))+' · '+relativeDay(s.date)+'</small></div><h2>'+esc(planName(s.plan))+'</h2><div class="meter"><i style="width:'+pct+'%"></i></div><p class="hero-meta">'+done+' / '+total+' exercices · '+plural(sets,'série')+'</p>'+btn('open',icon('play')+'Reprendre la séance',{id:s.id,cls:'primary wide big'})+'</section>';
 }
 function startCard(plannedEntry){
  const idx=plannedEntry?plannedEntry.plan:homeProgram??nextPlan();
  if(plannedEntry&&plannedEntry.gym)gym=plannedEntry.gym;
  const list=state.plans[idx]||[];
- const last=doneSessions().filter(s=>s.plan===idx).at(-1);
- const tabs='<div class="prog-tabs" role="tablist">'+programs.map((n,i)=>btn('homeProgram',esc(n),{id:i,cls:'prog-tab p'+i+(i===idx?' on':''),attrs:'role="tab" aria-selected="'+(i===idx)+'"'})).join('')+'</div>';
+ const last=doneSessions('all',true).filter(s=>s.plan===idx).at(-1);
+ const tabs='<div class="prog-tabs" role="tablist">'+planNames().map((n,i)=>btn('homeProgram',esc(n),{id:i,cls:'prog-tab p'+i+(i===idx?' on':''),attrs:'role="tab" aria-selected="'+(i===idx)+'"'})).join('')+'</div>';
  return '<section class="hero card p'+idx+'">'+logoMark(false).replace('logo-mark','logo-mark hero-deco')+'<div class="hero-top"><span class="badge">'+(plannedEntry?icon('calendar','tiny')+'Prévue aujourd’hui':idx===nextPlan()?icon('bolt','tiny')+'Prochaine séance':'Séance choisie')+'</span>'+btn('gymSheet',icon('map','tiny')+esc(gymName(gym))+icon('down','tiny'),{cls:'gym-chip'})+'</div>'+
-  '<h2>'+esc(programs[idx])+'</h2><p class="hero-meta">'+plural(list.length,'exercice')+(last?' · dernière fois '+relativeDay(last.date).toLowerCase():'')+'</p>'+
+  '<h2>'+esc(planName(idx))+'</h2><p class="hero-meta">'+plural(list.length,'exercice')+(last?' · dernière fois '+relativeDay(last.date).toLowerCase():'')+'</p>'+
   btn(plannedEntry?'launchPlan':'start',icon('play')+'Démarrer',{id:plannedEntry?plannedEntry.id:idx,cls:'primary wide big'})+
-  '<div class="hero-list">'+list.map(id=>'<span>'+thumb(id,'sm')+esc(exercise(id).name)+'</span>').join('')+'</div></section>'+(plannedEntry?'':tabs);
+  '<div class="hero-list">'+list.map(id=>'<span>'+thumb(id,'sm')+esc(exercise(id).name)+'</span>').join('')+'</div></section>'+(plannedEntry?'':tabs+btn('start',icon('plus')+'Séance libre<small>choisis tes exercices au fil de l’eau</small>',{id:-1,cls:'free-start'}));
 }
 function weekCard(){
  const now=atNoon(today()),monday=new Date(now);monday.setDate(now.getDate()-(now.getDay()+6)%7);
@@ -47,10 +47,21 @@ function weekCard(){
  return '<section class="card week"><div class="card-head"><h3>Cette semaine</h3>'+tally(count,{cls:'week-tally'})+(streak>1?'<span class="badge flame">'+icon('flame','tiny')+streak+' semaines d’affilée</span>':'')+'</div><div class="week-row">'+cells+'</div><p class="muted small">'+(count?plural(count,'séance')+' cette semaine':'Aucune séance cette semaine pour l’instant')+'</p></section>';
 }
 function lastCard(){
- const s=doneSessions().at(-1);if(!s)return '';
+ const s=doneSessions('all',true).at(-1);if(!s)return '';
  const rows=s.items.flatMap(x=>x.sets);
  const vol=s.items.reduce((n,x)=>n+volumeOf(x.sets,x.mode),0),dur=sessionDuration(s);
- return '<section><h3 class="section-title">Dernière séance</h3>'+btn('open','<div class="last-top"><span class="li-copy"><b>'+esc(programs[s.plan])+'</b><small>'+relativeDay(s.date)+' · '+esc(gymName(s.gym))+'</small></span>'+icon('right','muted')+'</div><div class="stat-row">'+statTile(rows.length,'séries')+statTile(repsOf(rows),'répétitions')+(vol?statTile(fmt(Math.round(vol)),'kg soulevés'):'')+(dur?statTile(durationLabel(dur),'durée'):'')+'</div>',{id:s.id,cls:'card last-card'})+'</section>';
+ return '<section><h3 class="section-title">Dernière séance</h3>'+btn('open','<div class="last-top"><span class="li-copy"><b>'+esc(planName(s.plan))+'</b><small>'+relativeDay(s.date)+' · '+esc(gymName(s.gym))+'</small></span>'+icon('right','muted')+'</div><div class="stat-row">'+statTile(rows.length,'séries')+statTile(repsOf(rows),'répétitions')+(vol?statTile(fmt(Math.round(vol)),'kg soulevés'):'')+(dur?statTile(durationLabel(dur),'durée'):'')+'</div>',{id:s.id,cls:'card last-card'})+'</section>';
+}
+// Installation hint: a PWA must be added to the home screen to feel like an app.
+let installEvent=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;if(page==='home')render()});
+function installCard(){
+ const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+ if(standalone||localStorage.getItem('onemore.installTip'))return '';
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ if(!ios&&!installEvent)return '';
+ const body=ios?'<ol><li>Touche '+icon('export','tiny inline')+' <b>Partager</b> en bas de Safari</li><li>Choisis <b>Sur l’écran d’accueil</b></li></ol>':'<p>Ajoute One More à ton écran d’accueil pour l’ouvrir en plein écran, même hors ligne.</p>'+btn('installApp','Installer',{cls:'primary sm'});
+ return '<section class="card install">'+iconBtn('hideInstall','x','Masquer',{cls:'ghost sm install-x'})+'<h3>Installe One More</h3>'+body+'</section>';
 }
 function statTile(v,label){return '<span class="stat"><b>'+v+'</b><small>'+label+'</small></span>'}
 function syncBadge(){
@@ -72,5 +83,7 @@ Object.assign(A,{
   openSheet('<h2>Salle</h2><div class="sheet-list">'+state.gyms.map(g=>btn('pickGym',icon('map')+'<span class="li-copy"><b>'+esc(g.name)+'</b><small>'+plural(doneSessions(g.id).length,'séance')+'</small></span>'+(g.id===gym?'<span class="ok-badge">'+icon('check')+'</span>':''),{id:g.id,cls:'list-row'})).join('')+'</div>'+btn('addGym',icon('plus')+'Ajouter une salle',{cls:'ghost wide'})+btn('closeSheet','Fermer',{cls:'ghost wide'}));
  },
  pickGym(id){gym=id;localStorage.setItem('repere.gym',gym);closeSheet();render()},
+ installApp(){installEvent?.prompt();installEvent?.userChoice.finally(()=>{installEvent=null;render()})},
+ hideInstall(){localStorage.setItem('onemore.installTip','1');render()},
  local(){localStorage.setItem('onemore.local','1');render()}
 });
