@@ -54,7 +54,7 @@ function reportView(s){
  const hero='<section class="report-hero'+(celebrate?' celebrate':'')+'">'+(celebrate?confetti():'')+logoMark(celebrate)+'<small class="eyebrow">'+(celebrate?'Séance terminée':longDate(s.date)+(s.imported?' · date estimée':''))+'</small><h1>'+esc(planName(s.plan))+'</h1><p class="muted">'+esc(gymName(s.gym))+(celebrate?'':' · '+relativeDay(s.date))+'</p>'+'<div class="report-tally">'+tally(all.length)+'</div>'+
   '<div class="stat-row big">'+statTile(all.length,'séries')+statTile(repsOf(all),'répétitions')+(vol?statTile(fmt(Math.round(vol)),'kg soulevés'):'')+(dur?statTile(durationLabel(dur),'durée'):'')+'</div>'+
   (records||ups?'<p class="report-line">'+(records?'<b>'+plural(records,'record')+'</b>'+(ups?' · ':''):'')+(ups?plural(ups,'exercice')+' en progrès':'')+'</p>':'')+'</section>';
- return head+hero+'<section class="stack">'+cards.join('')+'</section>'+(s.plan<0?btn('savePlan',icon('list')+'Enregistrer comme programme',{id:s.id,cls:'secondary wide'}):'')+(celebrate?btn('shareReport',icon('export')+'Partager ma séance',{id:s.id,cls:'secondary wide'})+btn('go',icon('home')+'Retour à l’accueil',{id:'home',cls:'primary wide big'}):'');
+ return head+hero+'<section class="stack">'+cards.join('')+'</section>'+(s.plan<0?btn('savePlan',icon('list')+'Enregistrer comme programme',{id:s.id,cls:'secondary wide'}):'')+(celebrate?btn('shareReport',icon('export')+'Partager ma séance',{id:s.id,cls:'secondary wide'})+btn('go',icon('home')+'Retour à l’accueil',{id:'home',cls:'primary wide big'}):'')+btn('deleteSession',icon('trash')+'Supprimer cette séance',{id:s.id,cls:'ghost wide danger-text'});
 }
 function confetti(){
  if(reduceMotion())return '';

@@ -86,7 +86,10 @@ function openSheet(html,{submit=null,onClose=null,cls=''}={}){
 }
 function closeSheet(){const d=$('#sheet');if(!d.open)return;const fn=sheetClose;sheetClose=null;sheetSubmit=null;d.close();fn?.()}
 function sheetForm(title,fields,submitLabel='Enregistrer',{danger='',note=''}={}){
- return '<h2>'+esc(title)+'</h2>'+(note?'<p class="sheet-note">'+note+'</p>':'')+'<div class="fields">'+fields+'</div><div class="sheet-actions">'+(danger||'')+'<button class="primary wide">'+submitLabel+'</button>'+btn('closeSheet','Annuler',{cls:'ghost wide'})+'</div>';
+ // Without an explicit autofocus the dialog would focus its first field: on iPhone a date or a list
+ // would then pop its picker open at once. The title takes the focus instead.
+ const hold=/autofocus/.test(fields)?'':' tabindex="-1" autofocus';
+ return '<h2'+hold+'>'+esc(title)+'</h2>'+(note?'<p class="sheet-note">'+note+'</p>':'')+'<div class="fields">'+fields+'</div><div class="sheet-actions">'+(danger||'')+'<button class="primary wide">'+submitLabel+'</button>'+btn('closeSheet','Annuler',{cls:'ghost wide'})+'</div>';
 }
 function formField(label,input){return '<label class="field"><span>'+label+'</span>'+input+'</label>'}
 function textInput(name,value='',ph=''){return '<input name="'+name+'" value="'+esc(value)+'" placeholder="'+esc(ph)+'" maxlength="80" required pattern=".*[^ ].*" autocomplete="off" autofocus>'}

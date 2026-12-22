@@ -624,3 +624,38 @@ textarea:focus{outline:none;border-color:var(--accent);background:var(--surface)
 .hero-item .li-copy,.hero-item b{text-align:left}
 .hero-item small{justify-content:flex-start}
 .hints .goal>span{display:block}
+
+/* Accueil compact */
+.brand-row{gap:8px}
+.brand-date{flex:1;text-align:right;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap;text-transform:capitalize}
+.hero.compact{padding:16px 16px 14px}
+.hero.compact .hero-top{margin-bottom:10px}
+.hero-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hero-title h2{min-width:0}
+.hero-title .pill-btn{flex:none;display:inline-flex;align-items:center;gap:4px}
+.hero.compact .hero-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:2px 0 12px;font-size:13.5px}
+.ex-rail{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:0 16px;scroll-snap-type:x proximity;scroll-padding:16px}
+.ex-rail::-webkit-scrollbar{display:none}
+.rail-item{flex:none;width:112px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:9px 10px;border-radius:12px;background:var(--surface-2);text-align:left;color:var(--ink);scroll-snap-align:start}
+.rail-item .thumb{width:34px;height:34px}
+.rail-item b{font-size:13px;font-weight:650;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
+.rail-item small{font:800 italic 14px/1 var(--display);color:var(--accent);white-space:nowrap}
+.rail-item:active{transform:scale(.97)}
+.week.compact{margin:12px 0;padding:12px 14px}
+.week.compact .week-row{margin-bottom:8px;gap:4px}
+.week.compact .wd{gap:3px}
+.week.compact .wd span{width:32px;height:28px;font-size:14px}
+.week.compact .wd .icon{width:14px;height:14px}
+.week-meta{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.week-meta .badge{margin-left:auto}
+.last-line{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;text-align:left;color:var(--ink)}
+.last-line .li-copy{flex:1;min-width:0}
+.last-line small{font-size:12px;color:var(--muted);font-weight:600}
+.last-line b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.last-key{flex:none;font-size:13px;font-weight:650;color:var(--muted)}
+.last-key .plus-one{color:var(--accent)}
+.day-del{flex:none;margin-left:4px}
+.brand-date{text-transform:none}
+.week-meta{flex-wrap:nowrap}
+.week-meta>span:not(.badge){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.week-meta .badge{flex:none}

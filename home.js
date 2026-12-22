@@ -4,9 +4,7 @@ function homeView(){
  if(configured&&!token&&!localStorage.getItem('onemore.local'))return onboardingView();
  const draft=state.sessions.filter(s=>!s.done).sort((a,b)=>b.created-a.created)[0];
  const planned=(state.agenda||[]).filter(t=>t.date===today());
- const hour=new Date().getHours();
- const hello=hour<5?'Bonsoir':hour<18?'Bonjour':'Bonsoir';
- const head='<div class="brand-row"><span class="brand"><span class="brand-mark" aria-hidden="true"></span>One More</span><span class="row tight">'+syncBadge()+iconBtn('go','settings','Réglages',{id:'settings',cls:'soft'})+'</span></div><header class="page-head"><div><small class="eyebrow">'+longDate(today())+'</small><h1>'+hello+'</h1></div></header>';
+ const head='<div class="brand-row"><span class="brand"><span class="brand-mark" aria-hidden="true"></span>One More</span><small class="brand-date">'+atNoon(today()).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+'</small><span class="row tight">'+syncBadge()+iconBtn('go','settings','Réglages',{id:'settings',cls:'soft'})+'</span></div>';
  let hero;
  if(!state.gyms.length)hero='<section class="hero card">'+icon('map','xl accent')+'<h2>Bienvenue sur One More</h2><p>Commence par ajouter ta salle : tes performances sont suivies salle par salle.</p>'+btn('addGym',icon('plus')+'Ajouter ma salle',{cls:'primary wide'})+'</section>';
  else if(draft)hero=resumeCard(draft);
@@ -24,15 +22,17 @@ function startCard(plannedEntry){
  if(plannedEntry&&plannedEntry.gym)gym=plannedEntry.gym;
  const list=state.plans[idx]||[];
  const last=doneSessions('all',true).filter(s=>s.plan===idx).at(-1);
- const tabs='<div class="prog-tabs" role="tablist">'+planNames().map((n,i)=>btn('homeProgram',esc(n),{id:i,cls:'prog-tab p'+i+(i===idx?' on':''),attrs:'role="tab" aria-selected="'+(i===idx)+'"'})).join('')+'</div>';
- return '<section class="hero card p'+idx+'">'+logoMark(false).replace('logo-mark','logo-mark hero-deco')+'<div class="hero-top"><span class="badge">'+(plannedEntry?icon('calendar','tiny')+'Prévue aujourd’hui':idx===nextPlan()?icon('bolt','tiny')+'Prochaine séance':'Séance choisie')+'</span>'+btn('gymSheet',icon('map','tiny')+esc(gymName(gym))+icon('down','tiny'),{cls:'gym-chip'})+'</div>'+
-  '<h2>'+esc(planName(idx))+'</h2><p class="hero-meta">'+plural(list.length,'exercice')+(last?' · dernière fois '+relativeDay(last.date).toLowerCase():'')+'</p>'+
-  btn(plannedEntry?'launchPlan':'start',icon('play')+'Démarrer',{id:plannedEntry?plannedEntry.id:idx,cls:'primary wide big'})+
-  '<div class="hero-list goals">'+list.map((id,k)=>{
-   // Tapping an exercise starts the session right on it; its One More target is shown in advance.
-   const g=previewGoal(id),inner=thumb(id,'sm')+'<span class="li-copy"><b>'+esc(exercise(id).name)+'</b>'+(g?'<small>'+tallyMini()+esc(g.short)+'</small>':'')+'</span>';
-   return plannedEntry?'<div class="hero-item">'+inner+'</div>':btn('startAt',inner+icon('play','tiny'),{id:idx+':'+k,cls:'hero-item',aria:'Commencer par '+esc(exercise(id).name)});
-  }).join('')+'</div></section>'+(plannedEntry?'':tabs+btn('start',icon('plus')+'Séance libre<small>choisis tes exercices au fil de l’eau</small>',{id:-1,cls:'free-start'}));
+ const goals=list.map(previewGoal);
+ // Exercises sit in one swipeable rail: each shows its One More target and starts the session on it.
+ const rail='<div class="ex-rail">'+list.map((id,k)=>{
+  const g=goals[k],inner=thumb(id,'sm')+'<b>'+esc(exercise(id).name)+'</b><small>'+(g?esc(g.short):'&nbsp;')+'</small>';
+  return plannedEntry?'<div class="rail-item">'+inner+'</div>':btn('startAt',inner,{id:idx+':'+k,cls:'rail-item',aria:'Commencer par '+esc(exercise(id).name)});
+ }).join('')+'</div>';
+ const nGoals=goals.filter(Boolean).length;
+ return '<section class="hero card compact p'+idx+'">'+logoMark(false).replace('logo-mark','logo-mark hero-deco')+'<div class="hero-top"><span class="badge">'+(plannedEntry?icon('calendar','tiny')+'Prévue aujourd’hui':idx===nextPlan()?icon('bolt','tiny')+'Prochaine séance':'Séance choisie')+'</span>'+btn('gymSheet',icon('map','tiny')+esc(gymName(gym))+icon('down','tiny'),{cls:'gym-chip'})+'</div>'+
+  '<div class="hero-title"><h2>'+esc(planName(idx))+'</h2>'+(plannedEntry?'':btn('programSheet','Changer'+icon('down','tiny'),{cls:'pill-btn ghost sm'}))+'</div>'+
+  '<p class="hero-meta">'+plural(list.length,'exercice')+(nGoals?' · '+tallyMini()+plural(nGoals,'objectif')+' One more':'')+(last?' · '+relativeDay(last.date).toLowerCase():'')+'</p>'+rail+
+  btn(plannedEntry?'launchPlan':'start',icon('play')+'Démarrer',{id:plannedEntry?plannedEntry.id:idx,cls:'primary wide big'})+'</section>';
 }
 function previewGoal(id){
  const fake={id:'preview',gym,date:today(),created:Date.now(),done:false,items:[]};
@@ -53,13 +53,16 @@ function weekCard(){
  const hasWeek=start=>{const end=new Date(start);end.setDate(end.getDate()+7);const a=localDate(start),b=localDate(end);return done.some(s=>s.date>=a&&s.date<b)};
  if(!hasWeek(wk))wk.setDate(wk.getDate()-7);
  while(hasWeek(wk)){streak++;wk.setDate(wk.getDate()-7)}
- return '<section class="card week"><div class="card-head"><h3>Cette semaine</h3>'+tally(count,{cls:'week-tally'})+(streak>1?'<span class="badge flame">'+icon('flame','tiny')+streak+' semaines d’affilée</span>':'')+'</div><div class="week-row">'+cells+'</div><p class="muted small">'+(count?plural(count,'séance')+' cette semaine':'Aucune séance cette semaine pour l’instant')+'</p></section>';
+ return '<section class="card week compact"><div class="week-row">'+cells+'</div><div class="week-meta">'+tally(count,{cls:'week-tally'})+'<span>'+(count?plural(count,'séance')+' cette semaine':'Aucune séance cette semaine')+'</span>'+(streak>1?'<span class="badge flame">'+icon('flame','tiny')+streak+' sem. d’affilée</span>':'')+'</div></section>';
 }
 function lastCard(){
  const s=doneSessions('all',true).at(-1);if(!s)return '';
  const rows=s.items.flatMap(x=>x.sets);
- const vol=s.items.reduce((n,x)=>n+volumeOf(x.sets,x.mode),0),dur=sessionDuration(s);
- return '<section><h3 class="section-title">Dernière séance</h3>'+btn('open','<div class="last-top"><span class="li-copy"><b>'+esc(planName(s.plan))+'</b><small>'+relativeDay(s.date)+' · '+esc(gymName(s.gym))+'</small></span>'+icon('right','muted')+'</div><div class="stat-row">'+statTile(rows.length,'séries')+statTile(repsOf(rows),'répétitions')+(vol?statTile(fmt(Math.round(vol)),'kg soulevés'):'')+(dur?statTile(durationLabel(dur),'durée'):'')+'</div>',{id:s.id,cls:'card last-card'})+'</section>';
+ // Key figure: reps gained on the previous visit at the same load.
+ let gain=0;
+ for(const x of s.items){const prev=previous(s,x);if(!prev)continue;x.sets.forEach((r,k)=>{const o=prev.rows[k];if(o&&(x.mode==='pdc'||+o.kg===+r.kg))gain+=Math.max(0,+r.reps-+o.reps)})}
+ const key=plural(rows.length,'série')+(gain?' · <b class="plus-one">+'+gain+'</b> rép.':'');
+ return btn('open','<span class="li-copy"><small>Dernière séance · '+relativeDay(s.date).toLowerCase()+'</small><b>'+esc(planName(s.plan))+'</b></span><span class="last-key">'+key+'</span>'+icon('right','muted'),{id:s.id,cls:'card last-line'});
 }
 // Installation hint: a PWA must be added to the home screen to feel like an app.
 let installEvent=null;
@@ -82,6 +85,10 @@ function onboardingView(){
 }
 Object.assign(A,{
  homeProgram(id){homeProgram=+id;render()},
+ programSheet(){
+  const cur=homeProgram??nextPlan();
+  openSheet('<h2>Quelle séance ?</h2><div class="sheet-list">'+planNames().map((n,i)=>btn('homeProgram','<i class="pdot p'+i+'"></i><span class="li-copy"><b>'+esc(n)+'</b><small>'+plural(state.plans[i].length,'exercice')+(i===nextPlan()?' · prochaine':'')+'</small></span>'+(i===cur?'<span class="ok-badge">'+icon('check')+'</span>':''),{id:i,cls:'list-row'})).join('')+btn('start','<span class="set-ic accent">'+icon('plus')+'</span><span class="li-copy"><b>Séance libre</b><small>choisis tes exercices au fil de l’eau</small></span>',{id:-1,cls:'list-row'})+'</div>'+btn('closeSheet','Fermer',{cls:'ghost wide'}));
+ },
  start(id){start(+id)},
  startAt(id){const [p,k]=id.split(':').map(Number);start(p,{first:k})},
  open(id){active=id;const s=session();if(!s)return;gym=s.gym;if(s.done)go('report');else focusItem(s,position(s))},

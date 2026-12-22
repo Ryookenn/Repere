@@ -19,14 +19,15 @@ function journalView(){
  const list=selected.map(s=>{
   const sets=s.items?.reduce((n,x)=>n+x.sets.filter(r=>r.ok).length,0)||0;
   const actions=s.planned?(s.date<=today()?btn('launchPlan',icon('play')+'Démarrer',{id:s.id,cls:'primary sm'}):'')+btn('movePlan','Déplacer',{id:s.id,cls:'secondary sm'})+iconBtn('unplan','trash','Annuler la séance planifiée',{id:s.id,cls:'soft'}):'';
-  return '<article class="card day-card p'+s.plan+'"><div class="day-card-top">'+(s.planned?'':'<button type="button" class="day-open" data-act="open" data-id="'+s.id+'">')+'<span class="li-copy"><small><i class="pdot p'+s.plan+'"></i>'+statusName(s)+' · '+esc(gymName(s.gym))+'</small><b>'+esc(planName(s.plan))+'</b>'+(s.planned?'':'<small>'+plural(sets,'série')+(s.imported?' · date estimée':'')+(s.done&&sessionDuration(s)?' · '+durationLabel(sessionDuration(s)):'')+'</small>')+'</span>'+(s.planned?'':icon('right','muted')+'</button>')+'</div>'+(actions?'<div class="row">'+actions+'</div>':'')+'</article>';
+  const del=s.planned?'':iconBtn('deleteSession','trash','Supprimer la séance',{id:s.id,cls:'soft day-del'});
+  return '<article class="card day-card p'+s.plan+'"><div class="day-card-top">'+(s.planned?'':'<button type="button" class="day-open" data-act="open" data-id="'+s.id+'">')+'<span class="li-copy"><small><i class="pdot p'+s.plan+'"></i>'+statusName(s)+' · '+esc(gymName(s.gym))+'</small><b>'+esc(planName(s.plan))+'</b>'+(s.planned?'':'<small>'+plural(sets,'série')+(s.imported?' · date estimée':'')+(s.done&&sessionDuration(s)?' · '+durationLabel(sessionDuration(s)):'')+'</small>')+'</span>'+(s.planned?'':icon('right','muted')+'</button>')+del+'</div>'+(actions?'<div class="row">'+actions+'</div>':'')+'</article>';
  }).join('');
  const day='<section><h3 class="section-title">'+longDate(journalDay)+'</h3>'+(list||'<p class="muted empty-line">Aucune séance ce jour.</p>')+'<div class="row">'+(journalDay<=today()?btn('retro',icon('plus')+'Saisir une séance',{cls:'secondary grow'}):'')+(journalDay>=today()?btn('schedule',icon('calendarPlus')+'Planifier',{cls:'secondary grow'}):'')+'</div></section>';
  return head+cal+day;
 }
 function chooseSession(title,day,fn,allowDate=false){
  if(!state.gyms.length)return A.addGym();
- openSheet(sheetForm(title,(allowDate?formField('Date','<input type="date" name="date" required value="'+day+'" max="'+today()+'">'):'')+formField('Salle','<select name="gym">'+state.gyms.map(g=>option(g.id,g.name,gym)).join('')+'</select>')+formField('Programme','<select name="plan">'+planNames().map((n,i)=>option(i,n,nextPlan())).join('')+option(-1,'Séance libre',nextPlan())+'</select>'),allowDate?'Commencer la saisie':'Planifier'),{submit:v=>fn({id:uid(),date:v.date||day,gym:v.gym,plan:Number(v.plan)})});
+ openSheet(sheetForm(title,(allowDate?formField('Date','<input type="date" name="date" required value="'+(day>today()?today():day)+'" max="'+today()+'">'):'')+formField('Salle','<select name="gym">'+state.gyms.map(g=>option(g.id,g.name,gym)).join('')+'</select>')+formField('Programme','<select name="plan">'+planNames().map((n,i)=>option(i,n,nextPlan())).join('')+option(-1,'Séance libre',nextPlan())+'</select>'),allowDate?'Commencer la saisie':'Planifier'),{submit:v=>fn({id:uid(),date:v.date||day,gym:v.gym,plan:Number(v.plan)})});
 }
 Object.assign(A,{
  day(id){
@@ -39,10 +40,22 @@ Object.assign(A,{
   journalDay=id;render();
  },
  month(id){journalDay=monthShift(journalDay,+id);render()},
- retro(){chooseSession('Saisir une séance passée',journalDay,v=>{gym=v.gym;start(v.plan,{date:v.date})},true)},
+ retro(){chooseSession('Rattraper une séance',journalDay,v=>{gym=v.gym;start(v.plan,{date:v.date})},true)},
  schedule(){chooseSession('Planifier le '+shortDate(journalDay),journalDay,v=>{state.agenda??=[];state.agenda.push(v);changed();render();toast('Séance planifiée')})},
  movePlan(id){movingPlan=id;render();scrollTo({top:0,behavior:'smooth'})},
  stopMove(){movingPlan='';render()},
+ deleteSession(id){
+  const s=state.sessions.find(x=>x.id===id);if(!s)return;
+  const sets=s.items.reduce((n,x)=>n+x.sets.filter(r=>r.ok).length,0);
+  confirmSheet('Supprimer cette séance ?',esc(planName(s.plan))+' · '+dateLabel(s.date)+' · '+esc(gymName(s.gym))+'<br>'+plural(sets,'série')+(sets>1?' seront supprimées.':' sera supprimée.'),'Supprimer la séance',()=>{
+   const at=state.sessions.indexOf(s);
+   state.sessions.splice(at,1);localStorage.removeItem('onemore.exercise.'+s.id);
+   if(localStorage.getItem('onemore.timerOwner')===s.id){localStorage.removeItem('repere.timer');localStorage.removeItem('onemore.timerOwner')}
+   if(active===s.id)active='';
+   changed();if(page==='report')go('history');else render();
+   toast('Séance supprimée',{undo:()=>{state.sessions.splice(Math.min(at,state.sessions.length),0,s);changed();render()}});
+  },{cancel:'Garder'});
+ },
  unplan(id){
   const t=state.agenda?.find(x=>x.id===id);if(!t)return;
   confirmSheet('Annuler la séance planifiée ?',esc(planName(t.plan))+' · '+dateLabel(t.date)+' · '+esc(gymName(t.gym)),'Annuler la séance',()=>{state.agenda=state.agenda.filter(x=>x.id!==id);changed();render()},{cancel:'Garder'});
