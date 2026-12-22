@@ -14,7 +14,7 @@ function journalView(){
  const selected=entries.filter(s=>s.date===journalDay);
  const moving=state.agenda?.find(t=>t.id===movingPlan);
  const monthCount=state.sessions.filter(s=>s.done&&s.date.startsWith(month)).length;
- const head='<header class="page-head"><h1>Journal</h1>'+btn('day',"Aujourd’hui",{id:today(),cls:'pill-btn ghost'})+'</header>';
+ const head='<header class="page-head"><h1>Journal</h1>'+btn('dayJump',"Aujourd’hui",{id:today(),cls:'pill-btn ghost'})+'</header>';
  const cal='<section class="card cal">'+(moving?'<div class="move-hint">'+icon('calendar','tiny')+'<span>Touche le nouveau jour pour <b>'+esc(planName(moving.plan))+'</b></span>'+btn('stopMove','Annuler',{cls:'pill-btn ghost'})+'</div>':'')+'<div class="cal-head">'+iconBtn('month','left','Mois précédent',{id:-1,cls:'soft'})+'<div><h2>'+date.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})+'</h2><small>'+plural(monthCount,'séance')+'</small></div>'+iconBtn('month','right','Mois suivant',{id:1,cls:'soft'})+'</div><div class="cal-grid">'+['L','M','M','J','V','S','D'].map(d=>'<small>'+d+'</small>').join('')+cells+'</div><div class="legend">'+planNames().map((n,i)=>'<span><i class="pdot p'+i+'"></i>'+esc(n)+'</span>').join('')+'</div></section>';
  const list=selected.map(s=>{
   const sets=s.items?.reduce((n,x)=>n+x.sets.filter(r=>r.ok).length,0)||0;
@@ -35,10 +35,14 @@ Object.assign(A,{
    const t=state.agenda?.find(x=>x.id===movingPlan);
    if(t&&id>=today()){t.date=id;changed();toast('Séance déplacée au '+shortDate(id))}
    else if(t)toast('Choisis aujourd’hui ou un jour à venir.',{kind:'warn'});
-   movingPlan='';
+   movingPlan='';journalDay=id;render();return;
   }
   journalDay=id;render();
+  // An empty day goes straight to the right sheet: catch up a past day, plan a future one.
+  const busy=state.sessions.some(s=>s.date===id)||(state.agenda||[]).some(t=>t.date===id);
+  if(!busy)id<=today()?A.retro():A.schedule();
  },
+ dayJump(id){journalDay=id;render()},
  month(id){journalDay=monthShift(journalDay,+id);render()},
  retro(){chooseSession('Rattraper une séance',journalDay,v=>{gym=v.gym;start(v.plan,{date:v.date})},true)},
  schedule(){chooseSession('Planifier le '+shortDate(journalDay),journalDay,v=>{state.agenda??=[];state.agenda.push(v);changed();render();toast('Séance planifiée')})},

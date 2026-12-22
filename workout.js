@@ -56,12 +56,9 @@ function recommendation(s,x,j){
 function displayedSet(s,x,j){
  const row=x.sets[j];
  if(!s.done&&!row.ok&&!row.edited&&row.kg===''&&row.reps===''){
-  const ref=recommendation(s,x,j),out={kg:x.mode==='pdc'?'':ref.kg,reps:ref.reps,ok:false,virtual:true};
-  // The One More target is prefilled: reaching it is a single tap.
-  const g=oneMoreGoal(s,x),fresh=x.sets.slice(0,j).every(r=>!r.ok&&!r.edited);
-  if(g?.j===j&&g.reps&&(x.mode==='pdc'||+out.kg===+(previous(s,x)?.rows[j]?.kg)))out.reps=String(g.reps);
-  if(g?.j===-1&&x.mode!=='pdc'&&fresh)out.kg=String(g.load);
-  return out;
+  // Prefilled with the previous visit to this gym; the One More target stays a hint above.
+  const ref=recommendation(s,x,j);
+  return {kg:x.mode==='pdc'?'':ref.kg,reps:ref.reps,ok:false,virtual:true};
  }
  return row;
 }
@@ -250,10 +247,17 @@ function restChoices(name,value){
  const opts=[0,45,60,90,120,150,180,240];if(!opts.includes(+value))opts.push(+value);opts.sort((a,b)=>a-b);
  return '<div class="choice-grid">'+opts.map(n=>'<label class="choice"><input type="radio" name="'+name+'" value="'+n+'"'+(+value===n?' checked':'')+'><span>'+(n?(n>=60?Math.floor(n/60)+' min'+(n%60?' '+n%60:''):n+' s'):'Aucun')+'</span></label>').join('')+'</div>';
 }
+// Most used exercises over the last two months, most frequent first.
+function recentExercises(n=6){
+ const since=localDate(new Date(Date.now()-60*864e5)),count=new Map();
+ for(const s of state.sessions)if(s.date>=since)for(const x of s.items)if(x.sets.some(r=>r.ok))count.set(x.ex,(count.get(x.ex)||0)+1);
+ return [...count].sort((a,b)=>b[1]-a[1]).map(([id])=>state.ex.find(e=>e.id===id)).filter(Boolean).slice(0,n);
+}
 function pickExercise(title,cb){
- const groups={};
+ const groups={},recent=recentExercises();
+ if(recent.length)groups['Récents']=recent;
  for(const e of state.ex)(groups[e.muscle||'Autres']??=[]).push(e);
- openSheet('<h2>'+esc(title)+'</h2><input class="search" type="search" placeholder="Rechercher" data-filter="pick" autocomplete="off"><div class="sheet-list pick-list">'+Object.entries(groups).map(([m,list])=>'<h3>'+esc(m)+'</h3>'+list.map(e=>btn('pickEx',thumb(e.id)+'<span class="li-copy"><b>'+esc(e.name)+'</b><small>'+esc(kinds[e.kind]||'')+'</small></span>',{id:e.id,cls:'list-row',attrs:'data-name="'+esc((e.name+' '+e.muscle).toLowerCase())+'"'})).join('')).join('')+'</div>'+btn('newExercise',icon('plus')+'Créer un exercice',{id:'pick',cls:'ghost wide'})+btn('closeSheet','Annuler',{cls:'ghost wide'}),{cls:'tall'});
+ openSheet('<h2>'+esc(title)+'</h2><input class="search" type="search" placeholder="Rechercher" data-filter="pick" autocomplete="off"><div class="sheet-list pick-list">'+Object.entries(groups).map(([m,list])=>'<h3>'+esc(m)+'</h3>'+list.map(e=>btn('pickEx',thumb(e.id)+'<span class="li-copy"><b>'+esc(e.name)+'</b><small>'+esc(kinds[e.kind]||'')+'</small></span>',{id:e.id,cls:'list-row',attrs:'data-name="'+(m==='Récents'?'':esc((e.name+' '+e.muscle).toLowerCase()))+'"'})).join('')).join('')+'</div>'+btn('newExercise',icon('plus')+'Créer un exercice',{id:'pick',cls:'ghost wide'})+btn('closeSheet','Annuler',{cls:'ghost wide'}),{cls:'tall'});
  pickExercise.cb=cb;
 }
 A.pickEx=id=>{closeSheet();pickExercise.cb?.(id)};
