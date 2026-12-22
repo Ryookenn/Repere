@@ -16,9 +16,26 @@ function keypadHTML(){
  const keys=['1','2','3','4','5','6','7','8','9',kp.key==='kg'?',':'','0','del'];
  const ok=x.sets[kp.j].ok;
  return '<div class="kp-head"><small>Série '+(kp.j+1)+' · '+esc(e.name)+'</small></div><div class="kp-tabs">'+tabs+'</div>'+
-  '<div class="kp-steps">'+btn('kpStep','−'+fmt(step),{id:-1,cls:'kp-step'})+'<output class="kp-value">'+(kp.val===''?'0':esc(kp.val.replace('.',',')))+'<span>'+(kp.key==='kg'?'kg':'rép.')+'</span></output>'+btn('kpStep','+'+fmt(step),{id:1,cls:'kp-step'})+'</div>'+
+  kpChips(s,x)+'<div class="kp-steps">'+btn('kpStep','−'+fmt(step),{id:-1,cls:'kp-step'})+'<output class="kp-value">'+(kp.val===''?'0':esc(kp.val.replace('.',',')))+'<span>'+(kp.key==='kg'?'kg':'rép.')+'</span></output>'+btn('kpStep','+'+fmt(step),{id:1,cls:'kp-step'})+'</div>'+
   '<div class="kp-grid">'+keys.map(k=>k===''?'<span></span>':btn('kp',k==='del'?icon('del'):k,{id:k,cls:'kp-key',aria:k==='del'?'Effacer':''})).join('')+'</div>'+
   '<div class="kp-actions">'+iconBtn('kpDelete','trash','Supprimer la série',{cls:'soft'})+(x.mode!=='pdc'&&kp.key==='kg'?btn('kpTab','Suivant'+icon('right'),{id:'reps',cls:'secondary grow'}):'')+btn('kpDone',ok?'Enregistrer':icon('check')+'Valider',{cls:'primary grow'})+'</div>';
+}
+// One-tap answers around the expected value: the usual correction needs no typing.
+function kpChoices(s,x,key){
+ kp.anchor??={};
+ if(kp.anchor[key]==null)kp.anchor[key]=displayedSet(s,x,kp.j)[key];
+ const c=Number(String(kp.anchor[key]).replace(',','.'));
+ if(key==='reps'){const mid=Number.isFinite(c)&&c>0?Math.round(c):10,lo=Math.max(1,mid-2);return [0,1,2,3,4].map(k=>lo+k)}
+ const step=loadStep(s,x),r2=v=>Math.round(v*100)/100;
+ const seen=performances(state,s.gym,x.ex,x.mode).filter(p=>p.s.id!==s.id).slice(-4).flatMap(p=>p.rows.map(r=>+r.kg));
+ const mine=x.sets.filter(r=>r.ok||r.edited).map(r=>+r.kg);
+ const base=Number.isFinite(c)&&String(kp.anchor[key]).trim()!==''?c:(seen.at(-1)??0);
+ const pool=[...new Set([...seen,...mine,base,base-step,base+step,base+2*step].filter(v=>Number.isFinite(v)&&v>=0).map(r2))];
+ return pool.sort((a,b)=>Math.abs(a-base)-Math.abs(b-base)||a-b).slice(0,5).sort((a,b)=>a-b);
+}
+function kpChips(s,x){
+ const key=kp.key,cur=Number(String(kp.val).replace(',','.'));
+ return '<div class="kp-chips">'+kpChoices(s,x,key).map(v=>btn('kpPick',fmt(v)+(key==='kg'?'<i>kg</i>':''),{id:key+':'+v,cls:'kp-chip'+(kp.val!==''&&v===cur?' on':'')})).join('')+'</div>';
 }
 function kpCommit(){
  const s=session(),x=s.items[kp.i];
@@ -54,6 +71,14 @@ Object.assign(A,{
   const cur=Number(kp.val.replace(',','.'))||0;
   const next=Math.max(kp.key==='reps'?1:0,Math.round((cur+(+dir)*step)*100)/100);
   kp.val=String(next);kp.fresh=true;haptic(5);kpCommit();kpRefresh();
+ },
+ kpPick(id){
+  if(!kp)return;
+  const [key,v]=id.split(':'),s=session(),x=s.items[kp.i];
+  kp.key=key;kp.val=String(v);kp.fresh=true;haptic(8);kpCommit();
+  // A load chosen: go straight to the reps. Reps chosen: the set is done.
+  if(key==='kg'&&x.mode!=='pdc'){A.kpTab('reps');return}
+  A.kpDone();
  },
  kpTab(key){if(!kp)return;const s=session(),x=s.items[kp.i];kp.key=key;kp.fresh=true;kp.val=String(displayedSet(s,x,kp.j)[key]??'');kpRefresh()},
  kpDone(){

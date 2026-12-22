@@ -43,7 +43,7 @@ function reportView(s){
   const cmp=compareRows(prev?.rows,rows,x.mode),rec=recordMessage(hist,index,x.mode);
   if(rec)records++;if(cmp.tone==='up')ups++;
   const e=exercise(x.ex);
-  cards.push('<article class="card r-card">'+'<div class="r-head">'+thumb(x.ex)+'<span class="li-copy"><b>'+esc(e.name)+'</b><small>'+esc(e.muscle)+(x.mode===baseMode(e)?'':' · '+modes[x.mode])+'</small></span>'+btn('exChart',icon('chart'),{id:x.ex+'|'+x.mode,cls:'icon-btn soft',aria:'Voir la progression'})+'</div>'+
+  cards.push('<article class="card r-card">'+'<div class="r-head">'+thumb(x.ex)+'<button type="button" class="li-copy r-link" data-act="exChart" data-id="'+esc(x.ex+'|'+x.mode)+'"><b>'+esc(e.name)+'</b><small>'+esc(e.muscle)+(x.mode===baseMode(e)?'':' · '+modes[x.mode])+'</small></button>'+btn('exChart',icon('chart'),{id:x.ex+'|'+x.mode,cls:'icon-btn soft',aria:'Voir la progression'})+'</div>'+
    '<div class="set-chips">'+rows.map((r,k)=>{const o=prev?.rows[k];const up=o&&(x.mode==='pdc'||+o.kg===+r.kg)&&+r.reps>+o.reps;return '<span class="set-chip'+(up?' up':'')+'"><small>'+(k+1)+'</small>'+setShort(r,x.mode)+'</span>'}).join('')+'</div>'+
    '<div class="r-foot"><span class="delta '+cmp.tone+'">'+(cmp.tone==='up'?icon('up','tiny'):cmp.tone==='down'?icon('down','tiny'):'')+esc(cmp.text)+'</span>'+(prev?'<small>vs '+shortDate(prev.s.date)+'</small>':'')+'</div>'+
    (rec?'<div class="record">'+icon('trophy','tiny')+'Nouveau record · '+esc(rec)+'</div>':'')+'</article>');

@@ -1,8 +1,7 @@
 // Settings: grouped lists for account, gyms, programs, exercises and preferences.
 function syncState(){
  if(!configured)return {cls:'off',short:'Local',label:'Mode local'};
- if(conflict)return {cls:'bad',short:'Conflit',label:'Conflit à résoudre'};
- if(busy)return {cls:'busy',short:'Sync…',label:'Synchronisation en cours'};
+  if(busy)return {cls:'busy',short:'Sync…',label:'Synchronisation en cours'};
  if(!navigator.onLine)return {cls:'off',short:'Hors ligne',label:'Hors ligne'};
  if(cloudError)return {cls:'bad',short:'À vérifier',label:'Synchronisation à vérifier'};
  if(!token)return {cls:'off',short:'Local',label:'Sur cet appareil'};
@@ -15,6 +14,8 @@ function statusText(){
 }
 function lastSyncLabel(){return box.lastSync?new Date(box.lastSync).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'jamais'}
 let editPlan=null;
+function safetyCopies(){try{return JSON.parse(localStorage.getItem(safetyKey)||'[]')}catch(e){return []}}
+function download(data,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function settingsView(){
  if(importer)return importView();
  if(editPlan!==null)return planEditor(editPlan);
@@ -25,14 +26,14 @@ function settingsView(){
   row('login','user',token?esc(token.user.email):'Me connecter',token?'Dernière synchronisation · '+esc(lastSyncLabel()):'Sauvegarde ton carnet et retrouve-le partout')+
   (token?btn('sync','<span class="set-ic">'+icon('cloud')+'</span><span class="li-copy"><b>Synchroniser maintenant</b><small><i class="sync-dot '+st.cls+'"></i> '+st.label+'</small></span>',{cls:'list-row'}):''))+
   (cloudError?'<p class="pad bad">'+esc(cloudError)+'</p>':'')+
-  (conflict?'<div class="pad"><p>Une autre version du carnet existe en ligne. Exporte ta copie locale avant de charger la version en ligne.</p><div class="row">'+btn('export','Exporter ma copie',{cls:'secondary grow'})+btn('resolve','Charger la version en ligne',{cls:'primary grow'})+'</div></div>':'')+'</div></section>';
+  '</div></section>';
  const look='<section><h3 class="section-title">Apparence</h3><div class="card pad">'+segmented('appearance',Object.entries(appearance.choices),appearance.value)+'</div></section>';
  const gyms='<section><h3 class="section-title">Mes salles</h3><div class="card list-card">'+state.gyms.map(g=>row('editGym','map',esc(g.name),plural(doneSessions(g.id).length,'séance')+(g.id===gym?' · salle active':''),g.id)).join('')+btn('addGym','<span class="set-ic accent">'+icon('plus')+'</span><span class="li-copy"><b>Ajouter une salle</b></span>',{cls:'list-row'})+'</div></section>';
  const plans='<section><h3 class="section-title">Programmes</h3><div class="card list-card">'+planNames().map((n,i)=>row('editPlan','list','<i class="pdot p'+i+'"></i>'+esc(n),plural(state.plans[i].length,'exercice'),i)).join('')+'</div></section>';
  const ex='<section><h3 class="section-title">Exercices</h3><div class="card list-card">'+row('newExercise','dumbbell','Créer un exercice',plural(state.ex.length,'exercice')+' dans ta bibliothèque')+'</div></section>';
  const rest='<section><h3 class="section-title">Séance</h3><div class="card list-card">'+row('restDefault','timer','Repos par défaut',state.rest?state.rest+' s entre deux séries':'Désactivé')+'</div></section>';
- const data='<section><h3 class="section-title">Données</h3><div class="card list-card">'+row('openImport','list','Importer mes notes','Retrouve l’historique noté sur ton téléphone')+row('export','export','Exporter mon carnet','Fichier JSON de sauvegarde')+(state.sessions.some(s=>s.imported)?row('removeImports','trash','Retirer les séances importées',plural(state.sessions.filter(s=>s.imported).length,'séance')+' à date estimée','','danger-text'):'')+'</div></section>';
- return '<header class="page-head"><h1>Réglages</h1></header>'+account+look+gyms+plans+ex+rest+data+'<p class="muted center small">One More · carnet de musculation</p>';
+ const data='<section><h3 class="section-title">Données</h3><div class="card list-card">'+row('openImport','list','Importer mes notes','Retrouve l’historique noté sur ton téléphone')+row('export','export','Exporter mon carnet','Fichier JSON de sauvegarde')+(safetyCopies().length?row('exportSafety','export','Copies de sécurité',plural(safetyCopies().length,'version')+' gardée'+(safetyCopies().length>1?'s':'')+' avant fusion · '+new Date(safetyCopies()[0].at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})):'')+(state.sessions.some(s=>s.imported)?row('removeImports','trash','Retirer les séances importées',plural(state.sessions.filter(s=>s.imported).length,'séance')+' à date estimée','','danger-text'):'')+'</div></section>';
+ return '<header class="wk-top plain">'+btn('go',icon('left')+'Accueil',{id:'home',cls:'back-link'})+'<span></span><span></span></header><header class="page-head"><h1>Réglages</h1></header>'+account+look+gyms+plans+ex+rest+data+'<p class="muted center small">One More · carnet de musculation</p>';
 }
 function planEditor(i){
  const list=state.plans[i];
@@ -66,7 +67,7 @@ Object.assign(A,{
  restDefault(){openSheet(sheetForm('Repos par défaut',restChoices('seconds',state.rest)),{submit:v=>{state.rest=+v.seconds;changed();render()}})},
  login(){openSheet(sheetForm('Connexion',formField('E-mail','<input type="email" name="email" required autocomplete="username" autofocus>')+formField('Mot de passe','<input type="password" name="password" required autocomplete="current-password">'),'Me connecter'),{submit:async v=>{try{await login(v.email,v.password);render();toast('Connecté')}catch(e){toast(e.status===400?'E-mail ou mot de passe incorrect.':esc(e.message),{kind:'warn'})}}})},
  sync(){sync()},
- resolve(){confirmSheet('Charger la version en ligne ?','Le carnet de cet appareil sera remplacé par la version enregistrée en ligne.','Remplacer',()=>sync(true))},
- export(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='one-more-carnet-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+ export(){download(state,'one-more-carnet-'+today()+'.json')},
+ exportSafety(){download(safetyCopies(),'one-more-copies-securite-'+today()+'.json')}
 });
 K.appearance=v=>{appearance.set(v);render()};

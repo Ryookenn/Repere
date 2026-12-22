@@ -596,3 +596,31 @@ textarea:focus{outline:none;border-color:var(--accent);background:var(--surface)
 .import-row .li-copy{flex:1 1 160px}
 .import-row select{flex:1 1 180px;min-height:44px;font-size:15px}
 .fields .row{display:flex;gap:10px}.fields .row .field{flex:1}
+
+/* Fluidité : puces du pavé, titre-lien, aperçu des objectifs, série en cours mise en avant */
+.kp-chips{display:flex;gap:6px;margin:0 0 12px}
+.kp-chip{flex:1;min-width:0;height:46px;border-radius:12px;background:var(--surface-2);font:800 italic 21px/1 var(--display);display:flex;align-items:center;justify-content:center;gap:2px;font-variant-numeric:tabular-nums;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.kp-chip i{font-style:normal;font-size:11px;font-weight:650;color:var(--muted);font-family:var(--num)}
+.kp-chip.on{background:var(--accent);color:#fff}.kp-chip.on i{color:#fff}
+.kp-chip:active{transform:scale(.95)}
+.ex-name{display:flex;align-items:center;gap:6px;text-align:left;max-width:100%;color:var(--ink)}
+.ex-name h1{min-width:0}
+.ex-name .icon{flex:none;color:var(--faint)}
+.r-link{flex:1;min-width:0;text-align:left;color:var(--ink)}
+.hero-list.goals{flex-direction:column;flex-wrap:nowrap;gap:6px}
+.hero-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 10px 6px 6px;border-radius:12px;background:var(--surface-2);color:var(--ink)}
+.hero-item .li-copy{flex:1;min-width:0}
+.hero-item b{font-size:14.5px;font-weight:650;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero-item small{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:650;color:var(--accent)}
+.hero-item>.icon{flex:none;color:var(--faint)}
+.hero-item:active{transform:scale(.98)}
+.hero-list.goals .thumb{width:30px;height:30px;flex:none}
+/* La série à faire ressort, les séries faites s'effacent */
+.set-row.current{padding:9px 6px}
+.set-row.current .cell{height:56px;font-size:31px}
+.set-row.ok{opacity:.72}
+.set-row.ok .cell{height:40px;font-size:22px}
+.set-row.ok .set-prev{font-size:14px}
+.hero-item .li-copy,.hero-item b{text-align:left}
+.hero-item small{justify-content:flex-start}
+.hints .goal>span{display:block}

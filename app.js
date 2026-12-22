@@ -1,6 +1,7 @@
 // Router, rendering, event delegation and the one-second clock.
 let page='home',lastTab='home',active='',gym=localStorage.getItem('repere.gym'),shownPage='';
-const tabs=[['home','home','Accueil'],['stats','chart','Progrès'],['history','calendar','Journal'],['settings','settings','Réglages']];
+// Settings are rarely visited: they live behind an icon on the home screen, not in the tab bar.
+const tabs=[['home','home','Accueil'],['stats','chart','Progrès'],['history','calendar','Journal']];
 
 function go(p){
  page=p;
@@ -13,7 +14,7 @@ function render(){
  if(['session','report'].includes(page)&&!session())page='home';
  const workout=page==='session';
  document.body.classList.toggle('in-workout',workout);
- const current=page==='report'?lastTab:page;
+ const current=page==='report'?lastTab:page==='settings'?'home':page;
  $('#tabbar').innerHTML=tabs.map(([id,ic,label])=>btn('go',icon(ic)+'<span>'+label+'</span>',{id,cls:current===id?'on':'',attrs:current===id?'aria-current="page"':''})).join('');
  const view=page==='session'?workoutView(session()):page==='report'?reportView(session()):page==='stats'?statsView():page==='history'?journalView():page==='settings'?settingsView():homeView();
  $('#app').innerHTML=view;

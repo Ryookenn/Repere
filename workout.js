@@ -20,15 +20,15 @@ function topReps(x){return Number(exercise(x.ex).top)||(x.mode==='charge'||x.mod
 function oneMoreGoal(s,x){
  const prev=previous(s,x);if(!prev||s.done)return null;
  const rows=prev.rows,top=topReps(x),m=x.mode;
- if(m==='pdc'){const j=rows.reduce((b,r,k)=>+r.reps<+rows[b].reps?k:b,0);return {j,text:'Série '+(j+1)+' : <b>'+(+rows[j].reps+1)+' rép.</b>'}}
+ if(m==='pdc'){const j=rows.reduce((b,r,k)=>+r.reps<+rows[b].reps?k:b,0);return {j,reps:+rows[j].reps+1,short:'+1 rép. · série '+(j+1),text:'Série '+(j+1)+' : <b>'+(+rows[j].reps+1)+' rép.</b>'}}
  const key=m==='aide'?Math.min(...rows.map(r=>+r.kg)):Math.max(...rows.map(r=>+r.kg));
  const at=rows.map((r,k)=>({r,k})).filter(o=>+o.r.kg===key);
  if(at.length===rows.length&&at.every(o=>+o.r.reps>=top)){
   const step=loadStep(s,x),next=m==='aide'?Math.max(0,key-step):key+step;
-  return {j:-1,load:next,text:(m==='aide'?'Réduis l’aide à ':'Passe à ')+'<b>'+fmt(next)+' kg</b>'+(m==='aide'?'':' · tu as fait '+top+' rép. partout')};
+  return {j:-1,load:next,short:(m==='aide'?'aide ':'')+fmt(next)+' kg',text:(m==='aide'?'Réduis l’aide à ':'Passe à ')+'<b>'+fmt(next)+' kg</b>'+(m==='aide'?'':' · tu as fait '+top+' rép. partout')};
  }
  const low=at.filter(o=>+o.r.reps<top).sort((a,b)=>+a.r.reps-+b.r.reps||a.k-b.k)[0]||at[0];
- return {j:low.k,text:'Série '+(low.k+1)+' : <b>'+(+low.r.reps+1)+' rép.</b> à '+fmt(key)+' kg'};
+ return {j:low.k,reps:+low.r.reps+1,short:'+1 rép. · série '+(low.k+1),text:'Série '+(low.k+1)+' : <b>'+(+low.r.reps+1)+' rép.</b> à '+fmt(key)+' kg'};
 }
 // Planned rows appear once per item so the whole exercise is visible from the start.
 function ensureSets(s,x){
@@ -56,8 +56,12 @@ function recommendation(s,x,j){
 function displayedSet(s,x,j){
  const row=x.sets[j];
  if(!s.done&&!row.ok&&!row.edited&&row.kg===''&&row.reps===''){
-  const ref=recommendation(s,x,j);
-  return {kg:x.mode==='pdc'?'':ref.kg,reps:ref.reps,ok:false,virtual:true};
+  const ref=recommendation(s,x,j),out={kg:x.mode==='pdc'?'':ref.kg,reps:ref.reps,ok:false,virtual:true};
+  // The One More target is prefilled: reaching it is a single tap.
+  const g=oneMoreGoal(s,x),fresh=x.sets.slice(0,j).every(r=>!r.ok&&!r.edited);
+  if(g?.j===j&&g.reps&&(x.mode==='pdc'||+out.kg===+(previous(s,x)?.rows[j]?.kg)))out.reps=String(g.reps);
+  if(g?.j===-1&&x.mode!=='pdc'&&fresh)out.kg=String(g.load);
+  return out;
  }
  return row;
 }
@@ -96,6 +100,13 @@ function itemState(x){
  return ok?'partial':'todo';
 }
 
+// The record is only worth showing when the last visit came close to it.
+function nearRecord(rows,record,m,step){
+ const b=bestSet(rows,m);if(!b)return false;
+ if(m==='pdc')return +b.reps>=+record.reps-2;
+ if(m==='aide')return +b.kg<=+record.kg+step;
+ return +b.kg>=+record.kg-step;
+}
 function workoutView(s){
  if(!s.items.length)return workoutEmpty(s);
  const i=Math.min(position(s),s.items.length-1),x=s.items[i],e=exercise(x.ex);
@@ -112,13 +123,13 @@ function workoutView(s){
  }).join('')+btn('addItem',icon('plus'),{cls:'ex-chip add',aria:'Ajouter un exercice'})+'</nav>';
  const variant=e.kind==='pdc'?segmented('mode:'+i,[['pdc','Poids du corps'],['lest','Lesté'],['aide','Assisté']],x.mode,'small'):'';
  const goal=oneMoreGoal(s,x);
- const hints=[goal?'<span class="goal">'+tallyMini()+'<span>One more · '+goal.text+'</span></span>':'',prev?'<span>'+icon('back','tiny')+relativeDay(prev.s.date)+' : <b>'+prev.rows.map(r=>setShort(r,x.mode)).join(' · ')+'</b></span>':'<span>'+icon('target','tiny')+'Première fois ici : tes valeurs deviendront ta référence.</span>',
-  record?'<span>'+icon('trophy','tiny')+'Record : <b>'+setText(record,x.mode)+'</b></span>':''].join('');
+ const hints=[goal?'<span class="goal">'+tallyMini()+'<span>One more · '+goal.text+'</span></span>':'',prev?'':'<span>'+icon('target','tiny')+'Première fois ici : tes valeurs deviendront ta référence.</span>',
+  record&&prev&&nearRecord(prev.rows,record,x.mode,loadStep(s,x))?'<span>'+icon('trophy','tiny')+'Record à portée : <b>'+setText(record,x.mode)+'</b></span>':''].join('');
  const pending=x.sets.findIndex(r=>!r.ok);
  const kgLabel=x.mode==='pdc'?'':x.mode==='aide'?'Aide kg':x.mode==='lest'?'Lest kg':e.kind==='haltère'?'kg / main':'kg';
  const rows=x.sets.map((r,j)=>setRow(s,x,i,j,prev,j===pending,goal?.j===j)).join('');
  const table='<div class="sets'+(x.mode==='pdc'?' no-kg':'')+'"><div class="sets-head"><span>Série</span><span>Précédent</span>'+(x.mode==='pdc'?'':'<span>'+kgLabel+'</span>')+'<span>Rép.</span><span class="sr">Valider</span></div>'+rows+'</div>';
- const card='<section class="ex-card" id="exPanel"><div class="ex-head">'+thumb(x.ex,'lg')+'<div class="ex-title"><small>'+esc(e.muscle)+(x.mode!==baseMode(e)?' · '+modes[x.mode]:'')+'</small><h1>'+esc(e.name)+'</h1>'+tally(x.sets.filter(r=>r.ok).length,{cls:'ex-tally',fresh:freshSet.key.startsWith(i+',')&&Date.now()-freshSet.t<800?x.sets.filter(r=>r.ok).length-1:-1})+'</div>'+iconBtn('exMenu','more','Options de l’exercice',{id:i,cls:'soft'})+'</div>'+variant+'<div class="hints">'+hints+'</div>'+table+(!s.done&&!localStorage.getItem('onemore.swiped')&&pending>=0?'<p class="swipe-tip">'+icon('right','tiny')+'Glisse une série vers la droite pour la valider</p>':'')+(pending<0&&x.sets.length&&!s.done?btn('addSet','<span>Une de plus ?</span>'+icon('plus'),{id:i,cls:'add-set one-more'}):btn('addSet',icon('plus')+'Ajouter une série',{id:i,cls:'add-set'}))+'</section>';
+ const card='<section class="ex-card" id="exPanel"><div class="ex-head">'+thumb(x.ex,'lg')+'<div class="ex-title"><small>'+esc(e.muscle)+(x.mode!==baseMode(e)?' · '+modes[x.mode]:'')+'</small>'+btn('chart','<h1>'+esc(e.name)+'</h1>'+icon('chart','tiny'),{id:i,cls:'ex-name',aria:'Voir la progression de '+esc(e.name)})+tally(x.sets.filter(r=>r.ok).length,{cls:'ex-tally',fresh:freshSet.key.startsWith(i+',')&&Date.now()-freshSet.t<800?x.sets.filter(r=>r.ok).length-1:-1})+'</div>'+iconBtn('exMenu','more','Options de l’exercice',{id:i,cls:'soft'})+'</div>'+variant+'<div class="hints">'+hints+'</div>'+table+(!s.done&&!localStorage.getItem('onemore.swiped')&&pending>=0?'<p class="swipe-tip">'+icon('right','tiny')+'Glisse une série vers la droite pour la valider</p>':'')+(pending<0&&x.sets.length&&!s.done?btn('addSet','<span>Une de plus ?</span>'+icon('plus'),{id:i,cls:'add-set one-more'}):btn('addSet',icon('plus')+'Ajouter une série',{id:i,cls:'add-set'}))+'</section>';
  const nextIdx=s.items.findIndex((item,k)=>k>i&&itemState(item)!=='done');
  const anyNext=nextIdx>=0?nextIdx:s.items.findIndex((item,k)=>k!==i&&itemState(item)!=='done');
  const allDone=pending<0&&x.sets.length>0;
@@ -304,10 +315,11 @@ document.addEventListener('touchend',endRowSwipe);document.addEventListener('tou
 
 // Horizontal swipe on the exercise card moves between exercises.
 let swipe=null;
-document.addEventListener('touchstart',e=>{if(page!=='session'||!e.target.closest('#exPanel')||e.target.closest('.sets,.segmented'))return;const t=e.touches[0];swipe={x:t.clientX,y:t.clientY}},{passive:true});
+document.addEventListener('touchstart',e=>{if(page!=='session'||!e.target.closest('#exPanel')||e.target.closest('.segmented'))return;const t=e.touches[0];swipe={x:t.clientX,y:t.clientY,inSets:!!e.target.closest('.sets')}},{passive:true});
 document.addEventListener('touchend',e=>{
- if(!swipe)return;const t=e.changedTouches[0],dx=t.clientX-swipe.x,dy=t.clientY-swipe.y;swipe=null;
- if(Math.abs(dx)<70||Math.abs(dy)>45)return;
+ if(!swipe)return;const t=e.changedTouches[0],dx=t.clientX-swipe.x,dy=t.clientY-swipe.y,from=swipe;swipe=null;
+ // In the set list a right swipe validates a set: only a left swipe changes exercise there.
+ if(Math.abs(dx)<70||Math.abs(dy)>45||(from.inSets&&dx>0))return;
  const s=session(),i=position(s),n=i+(dx<0?1:-1);
  if(n>=0&&n<s.items.length){focusItem(s,n);slideHint(dx<0?1:-1)}
 },{passive:true});

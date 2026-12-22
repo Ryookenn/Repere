@@ -6,7 +6,7 @@ function homeView(){
  const planned=(state.agenda||[]).filter(t=>t.date===today());
  const hour=new Date().getHours();
  const hello=hour<5?'Bonsoir':hour<18?'Bonjour':'Bonsoir';
- const head='<div class="brand-row"><span class="brand"><span class="brand-mark" aria-hidden="true"></span>One More</span>'+syncBadge()+'</div><header class="page-head"><div><small class="eyebrow">'+longDate(today())+'</small><h1>'+hello+'</h1></div></header>';
+ const head='<div class="brand-row"><span class="brand"><span class="brand-mark" aria-hidden="true"></span>One More</span><span class="row tight">'+syncBadge()+iconBtn('go','settings','Réglages',{id:'settings',cls:'soft'})+'</span></div><header class="page-head"><div><small class="eyebrow">'+longDate(today())+'</small><h1>'+hello+'</h1></div></header>';
  let hero;
  if(!state.gyms.length)hero='<section class="hero card">'+icon('map','xl accent')+'<h2>Bienvenue sur One More</h2><p>Commence par ajouter ta salle : tes performances sont suivies salle par salle.</p>'+btn('addGym',icon('plus')+'Ajouter ma salle',{cls:'primary wide'})+'</section>';
  else if(draft)hero=resumeCard(draft);
@@ -28,7 +28,16 @@ function startCard(plannedEntry){
  return '<section class="hero card p'+idx+'">'+logoMark(false).replace('logo-mark','logo-mark hero-deco')+'<div class="hero-top"><span class="badge">'+(plannedEntry?icon('calendar','tiny')+'Prévue aujourd’hui':idx===nextPlan()?icon('bolt','tiny')+'Prochaine séance':'Séance choisie')+'</span>'+btn('gymSheet',icon('map','tiny')+esc(gymName(gym))+icon('down','tiny'),{cls:'gym-chip'})+'</div>'+
   '<h2>'+esc(planName(idx))+'</h2><p class="hero-meta">'+plural(list.length,'exercice')+(last?' · dernière fois '+relativeDay(last.date).toLowerCase():'')+'</p>'+
   btn(plannedEntry?'launchPlan':'start',icon('play')+'Démarrer',{id:plannedEntry?plannedEntry.id:idx,cls:'primary wide big'})+
-  '<div class="hero-list">'+list.map(id=>'<span>'+thumb(id,'sm')+esc(exercise(id).name)+'</span>').join('')+'</div></section>'+(plannedEntry?'':tabs+btn('start',icon('plus')+'Séance libre<small>choisis tes exercices au fil de l’eau</small>',{id:-1,cls:'free-start'}));
+  '<div class="hero-list goals">'+list.map((id,k)=>{
+   // Tapping an exercise starts the session right on it; its One More target is shown in advance.
+   const g=previewGoal(id),inner=thumb(id,'sm')+'<span class="li-copy"><b>'+esc(exercise(id).name)+'</b>'+(g?'<small>'+tallyMini()+esc(g.short)+'</small>':'')+'</span>';
+   return plannedEntry?'<div class="hero-item">'+inner+'</div>':btn('startAt',inner+icon('play','tiny'),{id:idx+':'+k,cls:'hero-item',aria:'Commencer par '+esc(exercise(id).name)});
+  }).join('')+'</div></section>'+(plannedEntry?'':tabs+btn('start',icon('plus')+'Séance libre<small>choisis tes exercices au fil de l’eau</small>',{id:-1,cls:'free-start'}));
+}
+function previewGoal(id){
+ const fake={id:'preview',gym,date:today(),created:Date.now(),done:false,items:[]};
+ const g=oneMoreGoal(fake,{ex:id,mode:lastMode(id),sets:[]});
+ return g&&g.short?g:null;
 }
 function weekCard(){
  const now=atNoon(today()),monday=new Date(now);monday.setDate(now.getDate()-(now.getDay()+6)%7);
@@ -74,6 +83,7 @@ function onboardingView(){
 Object.assign(A,{
  homeProgram(id){homeProgram=+id;render()},
  start(id){start(+id)},
+ startAt(id){const [p,k]=id.split(':').map(Number);start(p,{first:k})},
  open(id){active=id;const s=session();if(!s)return;gym=s.gym;if(s.done)go('report');else focusItem(s,position(s))},
  launchPlan(id){
   const t=state.agenda?.find(item=>item.id===id);if(!t||t.date>today())return;
