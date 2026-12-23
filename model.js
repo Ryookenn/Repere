@@ -5,13 +5,33 @@ const initialExercises=[
  ['Pec fly','Pectoraux','machine'],['Extension triceps vers le bas','Triceps','machine'],['Extension triceps au-dessus de la tête','Triceps','machine'],['Shoulder press','Épaules','machine'],['Rear delt','Épaules','machine'],
  ['Squats assistés','Quadriceps','machine'],['Fentes bulgares aux haltères','Quadriceps','haltère'],['Hip thrusts','Fessiers','barre'],['Kick-back à la poulie','Fessiers','machine'],['Back extension','Chaîne postérieure','pdc']
 ];
-// Program names can be renamed; -1 is a free session built on the fly.
-const planName=p=>p<0||p==null?'Séance libre':state.names?.[p]||programs[p]||'Séance libre';
-const planNames=()=>programs.map((_,i)=>planName(i));
+// Programs: {id,name,color,rotation,days:[0..6 from Monday],archived,ex:[{id,sets,min,max,rest}]}.
+// A session points to its program id; -1 is a free session built on the fly.
+const PROG_COLORS={red:'Rouge',ink:'Noir',sand:'Sable',blue:'Bleu',green:'Vert',orange:'Orange',violet:'Violet',teal:'Turquoise'};
+const WEEKDAYS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+// Older notebooks had exactly three programs stored by position: convert them once.
+// Ids are fixed (p0, p1, p2) so two devices converting separately agree.
+function migrateCarnet(st){
+ if(!st||Array.isArray(st.programs))return st;
+ const plans=st.plans||[[0,1,2,3,4],[5,6,7,8,9,4],[10,11,12,13,14]];
+ st.programs=plans.map((ex,i)=>({id:'p'+i,name:st.names?.[i]||programs[i]||'Programme '+(i+1),color:['red','ink','sand'][i]||'blue',rotation:true,ex:ex.map(id=>({id:String(id)}))}));
+ const fix=o=>{if(typeof o.plan==='number')o.plan=o.plan>=0?'p'+o.plan:-1};
+ (st.sessions||[]).forEach(fix);(st.agenda||[]).forEach(fix);
+ delete st.plans;delete st.names;
+ return st;
+}
+const pid=v=>v===-1||v==='-1'||v==null||v===''?-1:String(v);
+const prog=id=>state.programs.find(p=>p.id===id);
+const activeProgs=()=>state.programs.filter(p=>!p.archived);
+const rotationProgs=()=>activeProgs().filter(p=>p.rotation!==false);
+const progEx=id=>prog(id)?.ex.map(e=>e.id)||[];
+const planName=p=>p===-1||p==null?'Séance libre':prog(p)?.name||'Programme supprimé';
+// Colour class of a program (sessions, calendar, cards).
+const pcls=p=>'k-'+(p===-1||p==null?'muted':prog(p)?.color||'muted');
 const uid=()=>crypto.randomUUID();
 const today=()=>localDate(new Date());
 function localDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-function seed(){return {gyms:[],ex:initialExercises.map(([name,muscle,kind],i)=>({id:String(i),name,muscle,kind})),plans:[[0,1,2,3,4],[5,6,7,8,9,4],[10,11,12,13,14]].map(p=>p.map(String)),sessions:[],rest:90}}
+function seed(){return migrateCarnet({gyms:[],ex:initialExercises.map(([name,muscle,kind],i)=>({id:String(i),name,muscle,kind})),sessions:[],rest:90})}
 const baseMode=e=>e.kind==='pdc'?'pdc':'charge';
 const emptySet=()=>({kg:'',reps:'',ok:false});
 const modes={charge:'Charge',pdc:'Poids du corps',lest:'Lesté',aide:'Assisté'};

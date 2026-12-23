@@ -4,7 +4,7 @@ const cfg=window.REPERE_CONFIG;
 const configured=Boolean(cfg.url&&cfg.key);
 const storageKey='repere.carnet.v1',stampKey='repere.carnet.stamp',safetyKey='onemore.safety';
 let box=JSON.parse(localStorage.getItem(storageKey)||'null')||{state:seed(),rev:0,dirty:false,owner:null};
-let state=box.state, token=JSON.parse(localStorage.getItem('repere.auth')||'null');
+let state=migrateCarnet(box.state), token=JSON.parse(localStorage.getItem('repere.auth')||'null');
 // `conflict` is kept for older views: merges make it obsolete, it stays false.
 let busy=false, conflict=false, cloudError='', job;
 let myStamp=localStorage.getItem(stampKey)||'',shared=clone(state);
@@ -37,9 +37,9 @@ function mergeList(base,local,remote,key,prefer){
  }
  return out;
 }
-const listKeys={gyms:o=>o.id,ex:o=>o.id,sessions:o=>o.id,agenda:o=>o.id,pins:o=>o.ex+'|'+o.mode+'|'+o.gym};
+const listKeys={programs:o=>o.id,gyms:o=>o.id,ex:o=>o.id,sessions:o=>o.id,agenda:o=>o.id,pins:o=>o.ex+'|'+o.mode+'|'+o.gym};
 function mergeCarnet(base,local,remote){
- base=base||{};
+ base=migrateCarnet(clone(base)||{programs:[]});migrateCarnet(local);migrateCarnet(remote);
  const out={};
  for(const k of new Set([...Object.keys(local||{}),...Object.keys(remote||{})])){
   if(listKeys[k])out[k]=mergeList(base[k],local[k],remote[k],listKeys[k],k==='sessions'?preferSession:null);
@@ -55,7 +55,7 @@ function keepSafety(reason){
   localStorage.setItem(safetyKey,JSON.stringify(list.slice(0,3)));
  }catch(e){}
 }
-function useState(next){box.state=next;state=next}
+function useState(next){migrateCarnet(next);box.state=next;state=next}
 // Several copies of the app can be open (tabs, a page restored from the background):
 // before writing, take in what another copy saved meanwhile instead of overwriting it.
 function adoptStored(){

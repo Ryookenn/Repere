@@ -37,10 +37,10 @@ function exerciseList(){
  if(!keys.size)return '<div class="empty-state">'+icon('chart','xl')+'<h2>Pas encore de données</h2><p>Termine une séance dans cette salle pour voir tes progrès ici.</p></div>';
  const entries=[...keys.values()];
  const pinned=entries.filter(k=>pins.some(p=>p.ex===k.ex&&p.mode===k.mode&&p.gym===gym));
- const byPlan=planNames().map((n,i)=>({n,i,list:entries.filter(k=>!pinned.includes(k)&&state.plans[i].includes(k.ex))}));
- const rest=entries.filter(k=>!pinned.includes(k)&&!state.plans.some(p=>p.includes(k.ex)));
+ const byPlan=activeProgs().map(p=>({n:p.name,i:p.id,list:entries.filter(k=>!pinned.includes(k)&&p.ex.some(e=>e.id===k.ex))}));
+ const rest=entries.filter(k=>!pinned.includes(k)&&!activeProgs().some(p=>p.ex.some(e=>e.id===k.ex)));
  const block=(title,list,cls='')=>list.length?'<section><h3 class="section-title '+cls+'">'+title+'</h3><div class="card list-card">'+list.map(exRow).join('')+'</div></section>':'';
- return block(icon('pin','tiny')+'Épinglés',pinned)+byPlan.map(g=>block('<i class="pdot p'+g.i+'"></i>'+esc(g.n),g.list)).join('')+block('Autres exercices',rest);
+ return block(icon('pin','tiny')+'Épinglés',pinned)+byPlan.map(g=>block('<i class="pdot '+pcls(g.i)+'"></i>'+esc(g.n),g.list)).join('')+block('Autres exercices',rest);
 }
 function exRow(k){
  const hist=performances(state,gym,k.ex,k.mode),m=defaultMetric(k.mode);
@@ -137,14 +137,14 @@ function regularityView(){
  const maxW=Math.max(1,...weeks.map(w=>w.n));
  const avg=weeks.length?sessions.length/weeks.length:0;
  const bars='<div class="bars">'+weeks.map(w=>'<span title="'+esc(shortDate(w.d))+' · '+w.n+'"><i style="height:'+(w.n?Math.max(8,100*w.n/maxW):3)+'%"></i></span>').join('')+'</div><div class="chart-axis"><small>'+shortDate(weeks[0]?.d||today())+'</small><small>Cette semaine</small></div>';
- const counts=programs.map((_,i)=>sessions.filter(s=>s.plan===i).length);
+ const cyc=state.programs.filter(p=>!p.archived||sessions.some(s=>s.plan===p.id)),counts=cyc.map(p=>sessions.filter(s=>s.plan===p.id).length);
  const muscles={};for(const s of sessions)for(const x of s.items){const m=exercise(x.ex).muscle||'Autres';muscles[m]=(muscles[m]||0)+x.sets.filter(r=>r.ok).length}
  const maxM=Math.max(1,...Object.values(muscles));
  const vol=sessions.reduce((n,s)=>n+s.items.reduce((v,x)=>v+volumeOf(x.sets,x.mode),0),0);
  return gymChips+segmented('period',[['1','1 mois'],['3','3 mois'],['6','6 mois'],['all','Tout']],period,'small')+
   '<div class="stat-row cards">'+statTile(sessions.length,'séances')+statTile(fmt(Math.round(avg*10)/10),'par semaine')+statTile(vol>=1000?fmt(Math.round(vol/100)/10)+' t':fmt(Math.round(vol))+' kg','soulevés')+'</div>'+
   '<section class="card"><div class="card-head"><h3>Séances par semaine</h3></div>'+bars+'</section>'+
-  '<section class="card"><div class="card-head"><h3>Ton cycle</h3></div>'+planNames().map((n,i)=>'<div class="hbar"><span><i class="pdot p'+i+'"></i>'+esc(n)+'</span><b>'+counts[i]+'</b><div class="track p'+i+'"><i style="width:'+100*counts[i]/Math.max(1,...counts)+'%"></i></div></div>').join('')+'</section>'+
+  '<section class="card"><div class="card-head"><h3>Ton cycle</h3></div>'+cyc.map((p,i)=>'<div class="hbar"><span><i class="pdot '+pcls(p.id)+'"></i>'+esc(p.name)+'</span><b>'+counts[i]+'</b><div class="track '+pcls(p.id)+'"><i style="width:'+100*counts[i]/Math.max(1,...counts)+'%"></i></div></div>').join('')+'</section>'+
   '<section class="card"><div class="card-head"><h3>Séries par muscle</h3></div>'+(Object.keys(muscles).length?Object.entries(muscles).sort((a,b)=>b[1]-a[1]).map(([m,v])=>'<div class="hbar"><span>'+esc(m)+'</span><b>'+v+'</b><div class="track"><i style="width:'+100*v/maxM+'%"></i></div></div>').join(''):'<p class="muted">Aucune séance sur la période.</p>')+'</section>';
 }
 Object.assign(A,{

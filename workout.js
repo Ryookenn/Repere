@@ -4,7 +4,17 @@ const exercise=id=>state.ex.find(e=>e.id===id)||{id,name:'Exercice supprimé',mu
 const gymName=id=>state.gyms.find(g=>g.id===id)?.name||'Salle';
 let undoSet=null,freshSet={key:'',t:0};
 
-function nextPlan(){const last=doneSessions('all',true).filter(s=>s.plan>=0).at(-1);return last?(last.plan+1)%programs.length:0}
+// Next program in the rotation, after the last real session of a rotation program.
+function nextPlan(){
+ const rot=rotationProgs();if(!rot.length)return activeProgs()[0]?.id??-1;
+ const last=doneSessions('all',true).filter(s=>rot.some(p=>p.id===s.plan)).at(-1);
+ if(!last)return rot[0].id;
+ return rot[(rot.findIndex(p=>p.id===last.plan)+1)%rot.length].id;
+}
+// Per-program settings of an exercise (planned sets, rep range, rest), when the session follows a program.
+function progEntry(s,x){return prog(s?.plan)?.ex.find(e=>e.id===x.ex)}
+function restFor(s,x){return progEntry(s,x)?.rest??exercise(x.ex).rest??state.rest}
+function rangeLabel(en){return en?.min&&en?.max?en.min+'–'+en.max+' rép.':en?.max?'jusqu’à '+en.max+' rép.':''}
 // A bodyweight exercise keeps the variant (assisted, weighted) used the last time.
 function lastMode(id){
  const kind=exercise(id).kind;if(kind!=='pdc')return baseMode(exercise(id));
@@ -13,13 +23,13 @@ function lastMode(id){
 }
 function newItem(id){return {id:uid(),ex:id,mode:lastMode(id),sets:[emptySet()]}}
 function previous(s,x){return performances(state,s.gym,x.ex,x.mode).filter(p=>p.s.id!==s.id&&(p.s.date<s.date||(p.s.date===s.date&&p.s.created<s.created))).at(-1)}
-function targetSets(s,x){return previous(s,x)?.rows.length||3}
+function targetSets(s,x){return +progEntry(s,x)?.sets||previous(s,x)?.rows.length||3}
 function loadStep(s,x){return Number(exercise(x.ex).steps?.[s.gym])||(exercise(x.ex).kind==='haltère'?1:2.5)}
 // The "One More" goal: one more rep on the weakest set, or the next load once every set reaches the top of the range.
-function topReps(x){return Number(exercise(x.ex).top)||(x.mode==='charge'||x.mode==='lest'?12:10)}
+function topReps(x,s=session()){return Number(progEntry(s,x)?.max)||Number(exercise(x.ex).top)||(x.mode==='charge'||x.mode==='lest'?12:10)}
 function oneMoreGoal(s,x){
  const prev=previous(s,x);if(!prev||s.done)return null;
- const rows=prev.rows,top=topReps(x),m=x.mode;
+ const rows=prev.rows,top=topReps(x,s),m=x.mode;
  if(m==='pdc'){const j=rows.reduce((b,r,k)=>+r.reps<+rows[b].reps?k:b,0);return {j,reps:+rows[j].reps+1,short:'+1 rép. · série '+(j+1),text:'Série '+(j+1)+' : <b>'+(+rows[j].reps+1)+' rép.</b>'}}
  const key=m==='aide'?Math.min(...rows.map(r=>+r.kg)):Math.max(...rows.map(r=>+r.kg));
  const at=rows.map((r,k)=>({r,k})).filter(o=>+o.r.kg===key);
@@ -70,7 +80,7 @@ function materialize(s,x,j){
 
 function start(idx,{first=0,date=null}={}){
  if(!state.gyms.length)return A.addGym();
- const s={id:uid(),gym,plan:idx,date:date||today(),created:Date.now(),done:false,items:(state.plans[idx]||[]).map(newItem)};
+ const s={id:uid(),gym,plan:idx,date:date||today(),created:Date.now(),done:false,items:progEx(idx).map(newItem)};
  state.sessions.push(s);active=s.id;
  s.items.forEach(x=>ensureSets(s,x));
  if(s.items[first]){s.items[first].started=true;setPosition(s,first)}
@@ -126,7 +136,7 @@ function workoutView(s){
  const kgLabel=x.mode==='pdc'?'':x.mode==='aide'?'Aide kg':x.mode==='lest'?'Lest kg':e.kind==='haltère'?'kg / main':'kg';
  const rows=x.sets.map((r,j)=>setRow(s,x,i,j,prev,j===pending,goal?.j===j)).join('');
  const table='<div class="sets'+(x.mode==='pdc'?' no-kg':'')+'"><div class="sets-head"><span>Série</span><span>Précédent</span>'+(x.mode==='pdc'?'':'<span>'+kgLabel+'</span>')+'<span>Rép.</span><span class="sr">Valider</span></div>'+rows+'</div>';
- const card='<section class="ex-card" id="exPanel"><div class="ex-head">'+thumb(x.ex,'lg')+'<div class="ex-title"><small>'+esc(e.muscle)+(x.mode!==baseMode(e)?' · '+modes[x.mode]:'')+'</small>'+btn('chart','<h1>'+esc(e.name)+'</h1>'+icon('chart','tiny'),{id:i,cls:'ex-name',aria:'Voir la progression de '+esc(e.name)})+tally(x.sets.filter(r=>r.ok).length,{cls:'ex-tally',fresh:freshSet.key.startsWith(i+',')&&Date.now()-freshSet.t<800?x.sets.filter(r=>r.ok).length-1:-1})+'</div>'+iconBtn('exMenu','more','Options de l’exercice',{id:i,cls:'soft'})+'</div>'+variant+'<div class="hints">'+hints+'</div>'+table+(!s.done&&!localStorage.getItem('onemore.swiped')&&pending>=0?'<p class="swipe-tip">'+icon('right','tiny')+'Glisse une série vers la droite pour la valider</p>':'')+(pending<0&&x.sets.length&&!s.done?btn('addSet','<span>Une de plus ?</span>'+icon('plus'),{id:i,cls:'add-set one-more'}):btn('addSet',icon('plus')+'Ajouter une série',{id:i,cls:'add-set'}))+'</section>';
+ const card='<section class="ex-card" id="exPanel"><div class="ex-head">'+thumb(x.ex,'lg')+'<div class="ex-title"><small>'+esc(e.muscle)+(rangeLabel(progEntry(s,x))?' · '+rangeLabel(progEntry(s,x)):'')+(x.mode!==baseMode(e)?' · '+modes[x.mode]:'')+'</small>'+btn('chart','<h1>'+esc(e.name)+'</h1>'+icon('chart','tiny'),{id:i,cls:'ex-name',aria:'Voir la progression de '+esc(e.name)})+tally(x.sets.filter(r=>r.ok).length,{cls:'ex-tally',fresh:freshSet.key.startsWith(i+',')&&Date.now()-freshSet.t<800?x.sets.filter(r=>r.ok).length-1:-1})+'</div>'+iconBtn('exMenu','more','Options de l’exercice',{id:i,cls:'soft'})+'</div>'+variant+'<div class="hints">'+hints+'</div>'+table+(!s.done&&!localStorage.getItem('onemore.swiped')&&pending>=0?'<p class="swipe-tip">'+icon('right','tiny')+'Glisse une série vers la droite pour la valider</p>':'')+(pending<0&&x.sets.length&&!s.done?btn('addSet','<span>Une de plus ?</span>'+icon('plus'),{id:i,cls:'add-set one-more'}):btn('addSet',icon('plus')+'Ajouter une série',{id:i,cls:'add-set'}))+'</section>';
  const nextIdx=s.items.findIndex((item,k)=>k>i&&itemState(item)!=='done');
  const anyNext=nextIdx>=0?nextIdx:s.items.findIndex((item,k)=>k!==i&&itemState(item)!=='done');
  const allDone=pending<0&&x.sets.length>0;
@@ -184,8 +194,8 @@ Object.assign(A,{
   const s=session(),i=+id,x=s.items[i],e=exercise(x.ex);
   openSheet(muscleBoard(x.ex)+menuSheet(e.name,[
    ['chart','chart','Voir ma progression',i],
-   ['restEx','timer','Temps de repos · '+(e.rest??state.rest)+' s',i],
-   ['topEx','target','Objectif · jusqu’à '+topReps(x)+' rép.',i],
+   ['restEx','timer','Temps de repos · '+restFor(s,x)+' s',i],
+   ['topEx','target','Objectif · jusqu’à '+topReps(x,s)+' rép.',i],
    x.mode==='pdc'?null:['stepSize','plus','Pas de charge · '+fmt(loadStep(s,x))+' kg',i],
    ['replace','swap','Remplacer l’exercice',i],
    i>0?['moveUp','up','Monter dans la séance',i]:null,
@@ -206,8 +216,8 @@ Object.assign(A,{
  moveUp(id){const s=session(),i=+id;[s.items[i-1],s.items[i]]=[s.items[i],s.items[i-1]];changed();render()},
  moveDown(id){const s=session(),i=+id;[s.items[i+1],s.items[i]]=[s.items[i],s.items[i+1]];changed();render()},
  skip(id){const s=session(),i=+id;guardErase(s.items[i],()=>{s.items.splice(i,1);if(s.items.length)setPosition(s,Math.min(i,s.items.length-1));changed();render()})},
- topEx(id){const s=session(),x=s.items[+id],e=exercise(x.ex),v=topReps(x);openSheet(sheetForm('Haut de fourchette · '+e.name,'<div class="choice-grid">'+[5,6,8,10,12,15,20].map(n=>'<label class="choice"><input type="radio" name="top" value="'+n+'"'+(n===v?' checked':'')+'><span>'+n+' rép.</span></label>').join('')+'</div>','Enregistrer',{note:'Quand toutes tes séries atteignent ce nombre, One More te propose de monter la charge.'}),{submit:f=>{e.top=+f.top;changed();render()}})},
- restEx(id){const s=session(),e=exercise(s.items[+id].ex);openSheet(sheetForm('Repos · '+e.name,restChoices('seconds',e.rest??state.rest)),{submit:v=>{e.rest=+v.seconds;changed();render();toast('Repos réglé à '+v.seconds+' s')}})},
+ topEx(id){const s=session(),x=s.items[+id],e=exercise(x.ex),v=topReps(x);openSheet(sheetForm('Haut de fourchette · '+e.name,'<div class="choice-grid">'+[5,6,8,10,12,15,20].map(n=>'<label class="choice"><input type="radio" name="top" value="'+n+'"'+(n===v?' checked':'')+'><span>'+n+' rép.</span></label>').join('')+'</div>','Enregistrer',{note:'Quand toutes tes séries atteignent ce nombre, One More te propose de monter la charge.'}),{submit:f=>{const en=progEntry(s,x);if(en)en.max=+f.top;else e.top=+f.top;changed();render()}})},
+ restEx(id){const s=session(),x=s.items[+id],e=exercise(x.ex);openSheet(sheetForm('Repos · '+e.name,restChoices('seconds',restFor(s,x))),{submit:v=>{const en=progEntry(s,x);if(en)en.rest=+v.seconds;else e.rest=+v.seconds;changed();render();toast('Repos réglé à '+v.seconds+' s')}})},
  stepSize(id){const s=session(),x=s.items[+id];openSheet(sheetForm('Pas de charge',formField('Incrément en kg dans cette salle','<input name="step" type="number" inputmode="decimal" min="0.25" max="50" step="0.25" required value="'+loadStep(s,x)+'" autofocus>'),'Enregistrer',{note:'Utilisé par les boutons − et + du pavé numérique.'}),{submit:v=>{const e=exercise(x.ex);e.steps??={};e.steps[s.gym]=+v.step;changed();render()}})},
  chart(id){const s=session(),x=s.items[+id];returnTo={session:s.id,item:x.id};gym=s.gym;openDetail(x.ex,x.mode);go('stats')},
  extraRest(){const end=Number(localStorage.getItem('repere.timer'));if(end>Date.now())localStorage.setItem('repere.timer',end+15000);tick()},
@@ -253,13 +263,21 @@ function recentExercises(n=6){
  for(const s of state.sessions)if(s.date>=since)for(const x of s.items)if(x.sets.some(r=>r.ok))count.set(x.ex,(count.get(x.ex)||0)+1);
  return [...count].sort((a,b)=>b[1]-a[1]).map(([id])=>state.ex.find(e=>e.id===id)).filter(Boolean).slice(0,n);
 }
-function pickExercise(title,cb){
+function pickExercise(title,cb,{multi=false,except=[]}={}){
  const groups={},recent=recentExercises();
  if(recent.length)groups['Récents']=recent;
  for(const e of state.ex)(groups[e.muscle||'Autres']??=[]).push(e);
- openSheet('<h2>'+esc(title)+'</h2><input class="search" type="search" placeholder="Rechercher" data-filter="pick" autocomplete="off"><div class="sheet-list pick-list">'+Object.entries(groups).map(([m,list])=>'<h3>'+esc(m)+'</h3>'+list.map(e=>btn('pickEx',thumb(e.id)+'<span class="li-copy"><b>'+esc(e.name)+'</b><small>'+esc(kinds[e.kind]||'')+'</small></span>',{id:e.id,cls:'list-row',attrs:'data-name="'+(m==='Récents'?'':esc((e.name+' '+e.muscle).toLowerCase()))+'"'})).join('')).join('')+'</div>'+btn('newExercise',icon('plus')+'Créer un exercice',{id:'pick',cls:'ghost wide'})+btn('closeSheet','Annuler',{cls:'ghost wide'}),{cls:'tall'});
- pickExercise.cb=cb;
+ openSheet('<h2>'+esc(title)+'</h2><input class="search" type="search" placeholder="Rechercher" data-filter="pick" autocomplete="off"><div class="sheet-list pick-list">'+Object.entries(groups).map(([m,list])=>'<h3>'+esc(m)+'</h3>'+list.map(e=>btn(multi?'pickToggle':'pickEx',thumb(e.id)+'<span class="li-copy"><b>'+esc(e.name)+'</b><small>'+esc(kinds[e.kind]||'')+(except.includes(e.id)?' · déjà dans le programme':'')+'</small></span>'+(multi?'<span class="pick-box">'+icon('check')+'</span>':''),{id:e.id,cls:'list-row',attrs:'data-name="'+(m==='Récents'?'':esc((e.name+' '+e.muscle).toLowerCase()))+'"'})).join('')).join('')+'</div>'+(multi?btn('pickDone','Choisis des exercices',{cls:'primary wide pick-done',attrs:'disabled'}):btn('newExercise',icon('plus')+'Créer un exercice',{id:'pick',cls:'ghost wide'}))+btn('closeSheet','Annuler',{cls:'ghost wide'}),{cls:'tall'});
+ pickExercise.cb=cb;pickExercise.sel=[];
 }
+// Multiple choice: tick several exercises, then add them in one go, in the order ticked.
+A.pickToggle=(id,el)=>{
+ const sel=pickExercise.sel,k=sel.indexOf(id);
+ if(k<0)sel.push(id);else sel.splice(k,1);
+ document.querySelectorAll('.pick-list [data-id="'+CSS.escape(id)+'"]').forEach(r=>r.classList.toggle('sel',k<0));
+ const done=$('.pick-done');if(done){done.disabled=!sel.length;done.textContent=sel.length?'Ajouter '+plural(sel.length,'exercice'):'Choisis des exercices'}
+};
+A.pickDone=()=>{const ids=[...pickExercise.sel];closeSheet();if(ids.length)pickExercise.cb?.(ids)};
 A.pickEx=id=>{closeSheet();pickExercise.cb?.(id)};
 
 function toggleSet(i,j){
@@ -271,7 +289,7 @@ function toggleSet(i,j){
  const hist=performances(state,s.gym,x.ex,x.mode).filter(p=>p.s.id!==s.id).flatMap(p=>p.rows);
  const r=materialize(s,x,j);r.ok=true;r.validatedAt=Date.now();x.started=true;freshSet={key:i+','+j,t:Date.now()};
  haptic(15);
- const seconds=exercise(x.ex).rest??state.rest;
+ const seconds=restFor(s,x);
  if(!s.done&&s.date===today()&&seconds){localStorage.setItem('onemore.restStart',Date.now());localStorage.setItem('onemore.timerOwner',s.id);localStorage.setItem('repere.timer',Date.now()+seconds*1000)}
  undoSet={session:s.id,item:x.id,before,after:JSON.stringify(x.sets),priorTimer};
  changed();render();tick();

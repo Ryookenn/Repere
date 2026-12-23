@@ -101,10 +101,10 @@ function matchExercise(name,kind){
  return '';
 }
 function guessPlan(exId,muscle){
- const inPlan=state.plans.findIndex(p=>p.includes(exId));
- if(inPlan>=0)return inPlan;
+ const inPlan=activeProgs().find(p=>p.ex.some(e=>e.id===exId));
+ if(inPlan)return inPlan.id;
  let best=-1,score=0;
- state.plans.forEach((p,i)=>{const n=p.filter(id=>exercise(id).muscle===muscle).length;if(n>score){score=n;best=i}});
+ activeProgs().forEach(p=>{const n=p.ex.filter(e=>exercise(e.id).muscle===muscle).length;if(n>score){score=n;best=p.id}});
  return best;
 }
 
@@ -173,7 +173,7 @@ function buildImport(blocks,rows,{gym:g,start,end,tag}){
    let d=sl.day,date;
    for(let t=0;t<span;t++){const c=d+(t%2?-(t+1)/2:t/2);if(c<0||c>span)continue;const day=addDays(start,c);if(!used.has(day)){date=day;break}}
    date??=addDays(start,d);used.add(date);
-   sessions.push({id:uid(),gym:g,plan:+p,date,created:atNoon(date).getTime(),done:true,imported:tag,items:sl.items});
+   sessions.push({id:uid(),gym:g,plan:pid(p),date,created:atNoon(date).getTime(),done:true,imported:tag,items:sl.items});
   }
  }
  sessions.sort((a,b)=>a.date.localeCompare(b.date));

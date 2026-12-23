@@ -17,25 +17,34 @@ function resumeCard(s){
  const planned=s.items.reduce((n,x)=>n+Math.max(x.sets.length,1),0),pct=planned?Math.round(100*sets/planned):0;
  return '<section class="hero card live">'+logoMark(false).replace('logo-mark','logo-mark hero-deco')+'<div class="hero-top"><span class="badge live-badge"><i></i>En cours</span><small>'+esc(gymName(s.gym))+' · '+relativeDay(s.date)+'</small></div><h2>'+esc(planName(s.plan))+'</h2><div class="meter"><i style="width:'+pct+'%"></i></div><p class="hero-meta">'+done+' / '+total+' exercices · '+plural(sets,'série')+'</p>'+btn('open',icon('play')+'Reprendre la séance',{id:s.id,cls:'primary wide big'})+'</section>';
 }
+// Program set for today's weekday, unless one was already done today.
+function dayProgram(){
+ const wd=(atNoon(today()).getDay()+6)%7;
+ const p=activeProgs().find(p=>p.days?.includes(wd));
+ return p&&!doneSessions().some(s=>s.date===today()&&s.plan===p.id)?p:null;
+}
 function startCard(plannedEntry){
- const idx=plannedEntry?plannedEntry.plan:homeProgram??nextPlan();
+ const dayP=dayProgram();
+ if(homeProgram!=null&&homeProgram!==-1&&!prog(homeProgram))homeProgram=null;
+ const idx=plannedEntry?plannedEntry.plan:homeProgram??dayP?.id??nextPlan();
+ if(idx===-1||!prog(idx))return '<section class="hero card compact">'+'<h2>Aucun programme</h2><p class="hero-meta">Crée un programme dans les réglages ou lance une séance libre.</p>'+btn('start',icon('plus')+'Séance libre',{id:-1,cls:'primary wide big'})+btn('go','Créer un programme',{id:'settings',cls:'ghost wide'})+'</section>';
  if(plannedEntry&&plannedEntry.gym)gym=plannedEntry.gym;
- const list=state.plans[idx]||[];
+ const list=progEx(idx);
  const last=doneSessions('all',true).filter(s=>s.plan===idx).at(-1);
- const goals=list.map(previewGoal);
+ const goals=list.map(id=>previewGoal(id,idx));
  // Exercises sit in one swipeable rail: each shows its One More target and starts the session on it.
  const rail='<div class="ex-rail">'+list.map((id,k)=>{
   const g=goals[k],inner=thumb(id,'sm')+'<b>'+esc(exercise(id).name)+'</b><small>'+(g?esc(g.short):'&nbsp;')+'</small>';
   return plannedEntry?'<div class="rail-item">'+inner+'</div>':btn('startAt',inner,{id:idx+':'+k,cls:'rail-item',aria:'Commencer par '+esc(exercise(id).name)});
  }).join('')+'</div>';
  const nGoals=goals.filter(Boolean).length;
- return '<section class="hero card compact p'+idx+'">'+logoMark(false).replace('logo-mark','logo-mark hero-deco')+'<div class="hero-top"><span class="badge">'+(plannedEntry?icon('calendar','tiny')+'Prévue aujourd’hui':idx===nextPlan()?icon('bolt','tiny')+'Prochaine séance':'Séance choisie')+'</span>'+btn('gymSheet',icon('map','tiny')+esc(gymName(gym))+icon('down','tiny'),{cls:'gym-chip'})+'</div>'+
+ return '<section class="hero card compact '+pcls(idx)+'">'+logoMark(false).replace('logo-mark','logo-mark hero-deco')+'<div class="hero-top"><span class="badge">'+(plannedEntry?icon('calendar','tiny')+'Prévue aujourd’hui':dayP&&idx===dayP.id?icon('calendar','tiny')+'Prévue le '+WEEKDAYS[(atNoon(today()).getDay()+6)%7].toLowerCase():idx===nextPlan()?icon('bolt','tiny')+'Prochaine séance':'Séance choisie')+'</span>'+btn('gymSheet',icon('map','tiny')+esc(gymName(gym))+icon('down','tiny'),{cls:'gym-chip'})+'</div>'+
   '<div class="hero-title"><h2>'+esc(planName(idx))+'</h2>'+(plannedEntry?'':btn('programSheet','Changer'+icon('down','tiny'),{cls:'pill-btn ghost sm'}))+'</div>'+
   '<p class="hero-meta">'+plural(list.length,'exercice')+(nGoals?' · '+tallyMini()+plural(nGoals,'objectif')+' One more':'')+(last?' · '+relativeDay(last.date).toLowerCase():'')+'</p>'+rail+
   btn(plannedEntry?'launchPlan':'start',icon('play')+'Démarrer',{id:plannedEntry?plannedEntry.id:idx,cls:'primary wide big'})+'</section>';
 }
-function previewGoal(id){
- const fake={id:'preview',gym,date:today(),created:Date.now(),done:false,items:[]};
+function previewGoal(id,plan){
+ const fake={id:'preview',gym,plan,date:today(),created:Date.now(),done:false,items:[]};
  const g=oneMoreGoal(fake,{ex:id,mode:lastMode(id),sets:[]});
  return g&&g.short?g:null;
 }
@@ -45,7 +54,7 @@ function weekCard(){
  const done=doneSessions();
  const cells=days.map((d,k)=>{
   const hits=done.filter(s=>s.date===d),plan=(state.agenda||[]).some(t=>t.date===d);
-  return '<div class="wd'+(d===today()?' today':'')+(hits.length?' hit p'+hits[0].plan:'')+(plan&&!hits.length?' planned':'')+'"><small>'+'LMMJVSD'[k]+'</small><span>'+(hits.length?icon('check'):atNoon(d).getDate())+'</span></div>';
+  return '<div class="wd'+(d===today()?' today':'')+(hits.length?' hit '+pcls(hits[0].plan):'')+(plan&&!hits.length?' planned':'')+'"><small>'+'LMMJVSD'[k]+'</small><span>'+(hits.length?icon('check'):atNoon(d).getDate())+'</span></div>';
  }).join('');
  const count=done.filter(s=>s.date>=days[0]).length;
  // Streak: consecutive weeks (ending this or last week) with at least one session.
@@ -84,13 +93,13 @@ function onboardingView(){
  return '<section class="onboard">'+logoMark(true)+'<h1>One More</h1><p>Ton carnet de musculation. Note chaque série en un geste et vois tes progrès séance après séance.</p>'+btn('login','Me connecter',{cls:'primary wide big'})+btn('local','Continuer sur cet appareil',{cls:'ghost wide'})+'</section>';
 }
 Object.assign(A,{
- homeProgram(id){homeProgram=+id;render()},
+ homeProgram(id){homeProgram=pid(id);render()},
  programSheet(){
-  const cur=homeProgram??nextPlan();
-  openSheet('<h2>Quelle séance ?</h2><div class="sheet-list">'+planNames().map((n,i)=>btn('homeProgram','<i class="pdot p'+i+'"></i><span class="li-copy"><b>'+esc(n)+'</b><small>'+plural(state.plans[i].length,'exercice')+(i===nextPlan()?' · prochaine':'')+'</small></span>'+(i===cur?'<span class="ok-badge">'+icon('check')+'</span>':''),{id:i,cls:'list-row'})).join('')+btn('start','<span class="set-ic accent">'+icon('plus')+'</span><span class="li-copy"><b>Séance libre</b><small>choisis tes exercices au fil de l’eau</small></span>',{id:-1,cls:'list-row'})+'</div>'+btn('closeSheet','Fermer',{cls:'ghost wide'}));
+  const cur=homeProgram??dayProgram()?.id??nextPlan(),next=nextPlan();
+  openSheet('<h2>Quelle séance ?</h2><div class="sheet-list">'+activeProgs().map(p=>btn('homeProgram','<i class="pdot '+pcls(p.id)+'"></i><span class="li-copy"><b>'+esc(p.name)+'</b><small>'+plural(p.ex.length,'exercice')+(p.id===next?' · prochaine':'')+(p.rotation===false?' · hors alternance':'')+'</small></span>'+(p.id===cur?'<span class="ok-badge">'+icon('check')+'</span>':''),{id:p.id,cls:'list-row'})).join('')+btn('start','<span class="set-ic accent">'+icon('plus')+'</span><span class="li-copy"><b>Séance libre</b><small>choisis tes exercices au fil de l’eau</small></span>',{id:-1,cls:'list-row'})+'</div>'+btn('closeSheet','Fermer',{cls:'ghost wide'}));
  },
- start(id){start(+id)},
- startAt(id){const [p,k]=id.split(':').map(Number);start(p,{first:k})},
+ start(id){start(pid(id))},
+ startAt(id){const [p,k]=id.split(':');start(pid(p),{first:+k})},
  open(id){active=id;const s=session();if(!s)return;gym=s.gym;if(s.done)go('report');else focusItem(s,position(s))},
  launchPlan(id){
   const t=state.agenda?.find(item=>item.id===id);if(!t||t.date>today())return;

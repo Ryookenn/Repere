@@ -39,7 +39,7 @@ document.addEventListener('click',e=>{
  const fn=A[act];
  if(fn){
   // Menu items act on the current page: close their sheet first.
-  if(el.closest('#sheet')&&!act.startsWith('kp')&&!['pickEx','newExercise'].includes(act))closeSheet();
+  if(el.closest('#sheet')&&!act.startsWith('kp')&&!['pickEx','newExercise','pickToggle','pickDone','progColor','progDay','progRotation'].includes(act))closeSheet();
   fn(id,el,e);
  }
 });
